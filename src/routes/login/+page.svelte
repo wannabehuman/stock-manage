@@ -1,8 +1,11 @@
+<!-- Lucian UX/UI Prompt #438 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#438 -->
+<!-- Lucian UX/UI Prompt #062 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#062 -->
+<!-- Lucian UX/UI Prompt #403 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#403 -->
 <script>
-  import { Card, Button, Input, Label, Alert, Checkbox, Modal } from 'flowbite-svelte';
-  import { UserSolid, LockSolid, EyeSolid, EyeSlashSolid, EnvelopeSolid } from 'flowbite-svelte-icons';
+  import Logo from '$lib/ui/Logo.svelte';
+  import { X } from '@lucide/svelte';
   import { goto } from '$app/navigation';
-  import { onMount } from 'svelte';
+  import { onMount, onDestroy } from 'svelte';
 
   // 로그인 폼 데이터
   let loginData = {
@@ -32,8 +35,38 @@
   let showSignupPassword = false;
   let showSignupPasswordConfirm = false;
 
+  // 버튼 상태 (Lucian #438): idle → busy(동그라미로 줄며 회전) → ok(체크) / 실패 시 idle 로 다시 늘어남
+  let btnState = 'idle';
+  let btnDown = false;
+  let btnGrow = false;
+  let growTimer = 0;
+  let goTimer = 0;
+
+  // 흔들 대상 (카드 #062, 칸 #403)
+  let cardEl;
+  let userBox;
+  let pwBox;
+  let dialogEl;
+
+  // 애니메이션을 처음부터 다시 재생
+  function shake(el) {
+    if (!el) return;
+    el.classList.remove('is-shake');
+    void el.offsetWidth;
+    el.classList.add('is-shake');
+  }
+
+  function setIdle() {
+    btnGrow = true;
+    btnState = 'idle';
+    clearTimeout(growTimer);
+    growTimer = setTimeout(() => (btnGrow = false), 700);
+  }
+
   // 로그인 시도 함수
   async function handleLogin() {
+    if (btnState !== 'idle') return;
+
     // 유효성 검사 초기화
     errorMessage = '';
     validationErrors = {};
@@ -47,10 +80,15 @@
     }
 
     if (Object.keys(validationErrors).length > 0) {
+      if (validationErrors.username) shake(userBox);
+      if (validationErrors.password) shake(pwBox);
       return;
     }
 
     loading = true;
+    btnGrow = false;
+    btnState = 'busy';
+    let ok = false;
 
     try {
       // 백엔드 로그인 API 호출
@@ -78,8 +116,10 @@
           localStorage.removeItem('rememberUser');
         }
 
-        // 대시보드로 이동
-        goto('/');
+        // 체크를 잠깐 보여 준 뒤 대시보드로 이동
+        ok = true;
+        btnState = 'ok';
+        goTimer = setTimeout(() => goto('/'), 500);
       } else {
         errorMessage = result.message || '로그인에 실패했습니다.';
       }
@@ -89,20 +129,16 @@
       console.error('Login error:', error);
     } finally {
       loading = false;
+      if (!ok) {
+        setIdle();
+        shake(cardEl);
+      }
     }
   }
-
 
   // 비밀번호 표시/숨김 토글
   function togglePasswordVisibility() {
     showPassword = !showPassword;
-  }
-
-  // 엔터키 로그인
-  function handleKeyPress(event) {
-    if (event.key === 'Enter') {
-      handleLogin();
-    }
   }
 
   // 회원가입 모달 열기
@@ -181,7 +217,6 @@
     }
   }
 
-
   // 회원가입 비밀번호 토글
   function toggleSignupPassword() {
     showSignupPassword = !showSignupPassword;
@@ -189,6 +224,12 @@
 
   function toggleSignupPasswordConfirm() {
     showSignupPasswordConfirm = !showSignupPasswordConfirm;
+  }
+
+  // 네이티브 <dialog> 열고 닫기 (Esc 는 브라우저가 닫고 close 이벤트로 상태를 맞춤)
+  $: if (dialogEl) {
+    if (signupModal && !dialogEl.open) dialogEl.showModal();
+    else if (!signupModal && dialogEl.open) dialogEl.close();
   }
 
   // 기억된 사용자명 로드
@@ -199,317 +240,276 @@
       loginData.rememberMe = true;
     }
   });
+
+  onDestroy(() => {
+    clearTimeout(growTimer);
+    clearTimeout(goTimer);
+  });
+
 </script>
 
 <svelte:head>
-  <title>로그인 - Sootock</title>
+  <title>로그인 - 재고관리시스템</title>
 </svelte:head>
 
-<!-- 로그인 페이지 전용 레이아웃 -->
-<div class="min-h-screen bg-gray-900 flex items-center justify-center p-4">
-  <div class="w-full mx-auto" style="max-width: 24rem;">
-    <!-- 로고/제목 영역 -->
-    <div class="text-center mb-8">
-      <div class="mx-auto w-24 h-24 rounded-xl flex items-center justify-center mb-4 shadow-lg">
-        <!-- <span class="text-2xl text-white font-bold">📦</span> -->
-
-        <img src="/images/boyack.png" alt="Logo" class="w-24 h-24">
+<div class="login-wrap">
+  <!-- 왼쪽 3 : 오른쪽 2 — 좁은 화면은 로그인만 -->
+  <div class="login-hero">
+    <!-- 마스코트: 둥둥 떠 있고 그림자가 따라 줄었다 늘었다 -->
+    <div class="mascot">
+      <div class="flip">
+        <img class="front" src="/images/boyack.png" alt="재고관리 마스코트" draggable="false" />
       </div>
-      <h1 class="text-3xl font-bold text-white mb-2">수톡</h1>
-      <p class="text-gray-400">계정에 로그인하여 시스템을 이용하세요</p>
+      <span class="shadow" aria-hidden="true"></span>
     </div>
+  </div>
 
-    <!-- 로그인 카드 -->
-    <Card class="shadow-2xl border-0 bg-gray-800 border-gray-700 w-full">
-      <form on:submit|preventDefault={handleLogin} class="space-y-6">
-          <!-- 에러 메시지 -->
-          {#if errorMessage}
-            <Alert color="red" class="mb-4">
-              <span class="font-medium">로그인 실패:</span> {errorMessage}
-            </Alert>
-          {/if}
+  <div class="login-side">
+    <div class="ux login-card" bind:this={cardEl} on:animationend={(e) => e.target === cardEl && cardEl.classList.remove('is-shake')}>
+      <div class="brand">
+        <Logo height={52} animate />
+        <span>계정에 로그인하여 시스템을 이용하세요</span>
+      </div>
 
-          <!-- 사용자명 입력 -->
-          <div>
-            <Label for="username" class="mb-2 flex items-center text-gray-300">
-              <UserSolid class="w-4 h-4 mr-2 text-gray-400" />
-              사용자명
-            </Label>
-            <Input
+      <form on:submit|preventDefault={handleLogin} novalidate>
+        <div class="field">
+          <label for="username">사용자명</label>
+          <div class="box" class:is-err={validationErrors.username} bind:this={userBox} on:animationend={() => userBox.classList.remove('is-shake')}>
+            <input
               id="username"
               type="text"
+              class="input"
               bind:value={loginData.username}
               placeholder="사용자명을 입력하세요"
-              required
+              autocomplete="username"
               disabled={loading}
-              class={`bg-gray-700 border-gray-600 text-gray-100 placeholder-gray-400 focus:ring-blue-500 focus:border-blue-500 ${validationErrors.username ? 'border-red-500' : ''}`}
-              on:keypress={handleKeyPress}
+              aria-invalid={validationErrors.username ? 'true' : undefined}
+              on:input={() => validationErrors.username && (validationErrors.username = '')}
             />
-            {#if validationErrors.username}
-              <p class="mt-1 text-sm text-red-500">{validationErrors.username}</p>
-            {/if}
           </div>
+          {#if validationErrors.username}<p class="hint">{validationErrors.username}</p>{/if}
+        </div>
 
-          <!-- 비밀번호 입력 -->
-          <div>
-            <Label for="password" class="mb-2 flex items-center text-gray-300">
-              <LockSolid class="w-4 h-4 mr-2 text-gray-400" />
-              비밀번호
-            </Label>
-            <div class="relative">
-              <Input
-                id="password"
-                type={showPassword ? 'text' : 'password'}
-                bind:value={loginData.password}
-                placeholder="비밀번호를 입력하세요"
-                required
-                disabled={loading}
-                class={`bg-gray-700 border-gray-600 text-gray-100 placeholder-gray-400 focus:ring-blue-500 focus:border-blue-500 pr-10 ${validationErrors.password ? 'border-red-500' : ''}`}
-                on:keypress={handleKeyPress}
-              />
-              <button
-                type="button"
-                class="absolute inset-y-0 right-0 pr-3 flex items-center"
-                on:click={togglePasswordVisibility}
-                disabled={loading}
-              >
-                {#if showPassword}
-                  <EyeSlashSolid class="w-5 h-5 text-gray-400 hover:text-gray-600" />
-                {:else}
-                  <EyeSolid class="w-5 h-5 text-gray-400 hover:text-gray-600" />
-                {/if}
-              </button>
-            </div>
-            {#if validationErrors.password}
-              <p class="mt-1 text-sm text-red-500">{validationErrors.password}</p>
-            {/if}
-          </div>
-
-          <!-- 로그인 유지 옵션 -->
-          <div class="flex items-center">
-            <Checkbox
-              id="rememberMe"
-              bind:checked={loginData.rememberMe}
+        <div class="field">
+          <label for="password">비밀번호</label>
+          <div class="box" class:is-err={validationErrors.password} bind:this={pwBox} on:animationend={() => pwBox.classList.remove('is-shake')}>
+            <input
+              id="password"
+              type={showPassword ? 'text' : 'password'}
+              class="input pw"
+              bind:value={loginData.password}
+              placeholder="비밀번호를 입력하세요"
+              autocomplete="current-password"
               disabled={loading}
+              aria-invalid={validationErrors.password ? 'true' : undefined}
+              on:input={() => validationErrors.password && (validationErrors.password = '')}
             />
-            <Label for="rememberMe" class="ml-2 text-sm font-medium text-gray-300">
-              사용자명 기억하기
-            </Label>
+            <button type="button" class="eye" aria-pressed={showPassword} aria-label={showPassword ? '비밀번호 숨기기' : '비밀번호 보기'} on:click={togglePasswordVisibility} disabled={loading}>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><g class="lid"><path d="M2 10s3-5.2 8-5.2S18 10 18 10s-3 5.2-8 5.2S2 10 2 10z"/><circle cx="10" cy="10" r="2.4"/></g><g class="lash"><path d="M3 10.4c2 2.4 4.4 3.4 7 3.4s5-1 7-3.4M6 13l-1 1.6M10 14v1.8M14 13l1 1.6"/></g></svg>
+            </button>
           </div>
+          {#if validationErrors.password}<p class="hint">{validationErrors.password}</p>{/if}
+        </div>
 
-          <!-- 로그인 버튼 -->
-          <Button
-            type="submit"
-            disabled={loading}
-            color="blue"
-            class="w-full"
-            size="lg"
-          >
-            {#if loading}
-              <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-              </svg>
-              로그인 중...
-            {:else}
-              로그인
-            {/if}
-          </Button>
-        </form>
+        <label class="check">
+          <input type="checkbox" bind:checked={loginData.rememberMe} disabled={loading} />
+          사용자명 기억하기
+        </label>
 
-    </Card>
-
-    <!-- 회원가입 링크 -->
-    <div class="text-center mt-6">
-      <p class="text-sm text-gray-400">
-        계정이 없으신가요?
         <button
-          type="button"
-          on:click={openSignupModal}
-          class="text-blue-400 hover:text-blue-300 font-medium ml-1"
+          type="submit"
+          class="go"
+          class:is-down={btnDown}
+          class:is-grow={btnGrow}
+          data-s={btnState}
+          aria-busy={btnState === 'busy' ? 'true' : undefined}
+          aria-disabled={btnState !== 'idle' ? 'true' : undefined}
+          on:pointerdown={(e) => e.button === 0 && btnState === 'idle' && (btnDown = true)}
+          on:pointerup={() => (btnDown = false)}
+          on:pointerleave={() => (btnDown = false)}
+          on:pointercancel={() => (btnDown = false)}
         >
-          회원가입
+          <span class="go-l">로그인</span>
+          <i class="go-sp" aria-hidden="true"></i>
+          <svg class="go-ck" viewBox="0 0 24 24" aria-hidden="true"><path d="m5.5 12.5 4.5 4.5 8.5-9.5"/></svg>
+          <i class="go-ring" aria-hidden="true"></i>
         </button>
-      </p>
-    </div>
+        <p class="sr" role="status">{btnState === 'busy' ? '로그인하는 중' : btnState === 'ok' ? '로그인했어요' : ''}</p>
 
-    <!-- 하단 정보 -->
-    <div class="text-center mt-8">
-      <p class="text-sm text-gray-400">
-        © 2024 재고관리시스템. All rights reserved.
+        <div class="err" class:on={errorMessage}><span role="alert">{errorMessage}</span></div>
+      </form>
+
+      <p class="foot">
+        계정이 없으신가요?
+        <button type="button" class="link" on:click={openSignupModal}>회원가입</button>
       </p>
     </div>
+    <p class="copy">© 2024 재고관리시스템. All rights reserved.</p>
   </div>
 </div>
 
 <!-- 회원가입 모달 -->
-<Modal bind:open={signupModal} size="md" class="bg-gray-800">
-  <form on:submit|preventDefault={handleSignup} class="space-y-4">
-    <h3 class="text-xl font-semibold text-white mb-4">회원가입</h3>
+<dialog class="su card" bind:this={dialogEl} on:close={() => (signupModal = false)} aria-labelledby="su-title">
+  <form on:submit|preventDefault={handleSignup} novalidate>
+    <header>
+      <h3 id="su-title">회원가입</h3>
+      <button type="button" class="icon-btn" aria-label="닫기" on:click={() => (signupModal = false)}><X size={16} /></button>
+    </header>
 
-    <!-- 에러 메시지 -->
     {#if signupErrorMessage}
-      <Alert color="red" class="mb-4">
-        <span class="font-medium">회원가입 실패:</span> {signupErrorMessage}
-      </Alert>
+      <p class="su-alert" role="alert">{signupErrorMessage}</p>
     {/if}
 
-    <!-- 아이디 -->
-    <div>
-      <Label for="signup-userid" class="mb-2 flex items-center text-gray-300">
-        <UserSolid class="w-4 h-4 mr-2 text-gray-400" />
-        아이디
-      </Label>
-      <Input
-        id="signup-userid"
-        type="text"
-        bind:value={signupData.userId}
-        placeholder="아이디 (4자 이상)"
-        required
-        disabled={signupLoading}
-        class={`bg-gray-700 border-gray-600 text-gray-100 placeholder-gray-400 focus:ring-blue-500 focus:border-blue-500 ${signupValidationErrors.userId ? 'border-red-500' : ''}`}
-      />
-      {#if signupValidationErrors.userId}
-        <p class="mt-1 text-sm text-red-500">{signupValidationErrors.userId}</p>
-      {/if}
+    <div class="field">
+      <label for="signup-userid">아이디</label>
+      <input id="signup-userid" type="text" class="input" class:bad={signupValidationErrors.userId} bind:value={signupData.userId} placeholder="아이디 (4자 이상)" autocomplete="username" disabled={signupLoading} />
+      {#if signupValidationErrors.userId}<p class="hint">{signupValidationErrors.userId}</p>{/if}
     </div>
 
-    <!-- 이름 -->
-    <div>
-      <Label for="signup-username" class="mb-2 flex items-center text-gray-300">
-        <UserSolid class="w-4 h-4 mr-2 text-gray-400" />
-        이름
-      </Label>
-      <Input
-        id="signup-username"
-        type="text"
-        bind:value={signupData.username}
-        placeholder="이름 (2자 이상)"
-        required
-        disabled={signupLoading}
-        class={`bg-gray-700 border-gray-600 text-gray-100 placeholder-gray-400 focus:ring-blue-500 focus:border-blue-500 ${signupValidationErrors.username ? 'border-red-500' : ''}`}
-      />
-      {#if signupValidationErrors.username}
-        <p class="mt-1 text-sm text-red-500">{signupValidationErrors.username}</p>
-      {/if}
+    <div class="field">
+      <label for="signup-username">이름</label>
+      <input id="signup-username" type="text" class="input" class:bad={signupValidationErrors.username} bind:value={signupData.username} placeholder="이름 (2자 이상)" autocomplete="name" disabled={signupLoading} />
+      {#if signupValidationErrors.username}<p class="hint">{signupValidationErrors.username}</p>{/if}
     </div>
 
-    <!-- 이메일 -->
-    <div>
-      <Label for="signup-email" class="mb-2 flex items-center text-gray-300">
-        <EnvelopeSolid class="w-4 h-4 mr-2 text-gray-400" />
-        이메일
-      </Label>
-      <Input
-        id="signup-email"
-        type="email"
-        bind:value={signupData.email}
-        placeholder="example@email.com"
-        required
-        disabled={signupLoading}
-        class={`bg-gray-700 border-gray-600 text-gray-100 placeholder-gray-400 focus:ring-blue-500 focus:border-blue-500 ${signupValidationErrors.email ? 'border-red-500' : ''}`}
-      />
-      {#if signupValidationErrors.email}
-        <p class="mt-1 text-sm text-red-500">{signupValidationErrors.email}</p>
-      {/if}
+    <div class="field">
+      <label for="signup-email">이메일</label>
+      <input id="signup-email" type="email" class="input" class:bad={signupValidationErrors.email} bind:value={signupData.email} placeholder="example@email.com" autocomplete="email" disabled={signupLoading} />
+      {#if signupValidationErrors.email}<p class="hint">{signupValidationErrors.email}</p>{/if}
     </div>
 
-    <!-- 비밀번호 -->
-    <div>
-      <Label for="signup-password" class="mb-2 flex items-center text-gray-300">
-        <LockSolid class="w-4 h-4 mr-2 text-gray-400" />
-        비밀번호
-      </Label>
-      <div class="relative">
-        <Input
-          id="signup-password"
-          type={showSignupPassword ? 'text' : 'password'}
-          bind:value={signupData.password}
-          placeholder="비밀번호 (6자 이상)"
-          required
-          disabled={signupLoading}
-          class={`bg-gray-700 border-gray-600 text-gray-100 placeholder-gray-400 focus:ring-blue-500 focus:border-blue-500 pr-10 ${signupValidationErrors.password ? 'border-red-500' : ''}`}
-        />
-        <button
-          type="button"
-          class="absolute inset-y-0 right-0 pr-3 flex items-center"
-          on:click={toggleSignupPassword}
-          disabled={signupLoading}
-        >
-          {#if showSignupPassword}
-            <EyeSlashSolid class="w-5 h-5 text-gray-400 hover:text-gray-600" />
-          {:else}
-            <EyeSolid class="w-5 h-5 text-gray-400 hover:text-gray-600" />
-          {/if}
+    <div class="field">
+      <label for="signup-password">비밀번호</label>
+      <div class="box">
+        <input id="signup-password" type={showSignupPassword ? 'text' : 'password'} class="input pw" class:bad={signupValidationErrors.password} bind:value={signupData.password} placeholder="비밀번호 (6자 이상)" autocomplete="new-password" disabled={signupLoading} />
+        <button type="button" class="eye" aria-pressed={showSignupPassword} aria-label={showSignupPassword ? '비밀번호 숨기기' : '비밀번호 보기'} on:click={toggleSignupPassword} disabled={signupLoading}>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><g class="lid"><path d="M2 10s3-5.2 8-5.2S18 10 18 10s-3 5.2-8 5.2S2 10 2 10z"/><circle cx="10" cy="10" r="2.4"/></g><g class="lash"><path d="M3 10.4c2 2.4 4.4 3.4 7 3.4s5-1 7-3.4M6 13l-1 1.6M10 14v1.8M14 13l1 1.6"/></g></svg>
         </button>
       </div>
-      {#if signupValidationErrors.password}
-        <p class="mt-1 text-sm text-red-500">{signupValidationErrors.password}</p>
-      {/if}
+      {#if signupValidationErrors.password}<p class="hint">{signupValidationErrors.password}</p>{/if}
     </div>
 
-    <!-- 비밀번호 확인 -->
-    <div>
-      <Label for="signup-password-confirm" class="mb-2 flex items-center text-gray-300">
-        <LockSolid class="w-4 h-4 mr-2 text-gray-400" />
-        비밀번호 확인
-      </Label>
-      <div class="relative">
-        <Input
-          id="signup-password-confirm"
-          type={showSignupPasswordConfirm ? 'text' : 'password'}
-          bind:value={signupData.passwordConfirm}
-          placeholder="비밀번호 확인"
-          required
-          disabled={signupLoading}
-          class={`bg-gray-700 border-gray-600 text-gray-100 placeholder-gray-400 focus:ring-blue-500 focus:border-blue-500 pr-10 ${signupValidationErrors.passwordConfirm ? 'border-red-500' : ''}`}
-        />
-        <button
-          type="button"
-          class="absolute inset-y-0 right-0 pr-3 flex items-center"
-          on:click={toggleSignupPasswordConfirm}
-          disabled={signupLoading}
-        >
-          {#if showSignupPasswordConfirm}
-            <EyeSlashSolid class="w-5 h-5 text-gray-400 hover:text-gray-600" />
-          {:else}
-            <EyeSolid class="w-5 h-5 text-gray-400 hover:text-gray-600" />
-          {/if}
+    <div class="field">
+      <label for="signup-password-confirm">비밀번호 확인</label>
+      <div class="box">
+        <input id="signup-password-confirm" type={showSignupPasswordConfirm ? 'text' : 'password'} class="input pw" class:bad={signupValidationErrors.passwordConfirm} bind:value={signupData.passwordConfirm} placeholder="비밀번호 확인" autocomplete="new-password" disabled={signupLoading} />
+        <button type="button" class="eye" aria-pressed={showSignupPasswordConfirm} aria-label={showSignupPasswordConfirm ? '비밀번호 숨기기' : '비밀번호 보기'} on:click={toggleSignupPasswordConfirm} disabled={signupLoading}>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><g class="lid"><path d="M2 10s3-5.2 8-5.2S18 10 18 10s-3 5.2-8 5.2S2 10 2 10z"/><circle cx="10" cy="10" r="2.4"/></g><g class="lash"><path d="M3 10.4c2 2.4 4.4 3.4 7 3.4s5-1 7-3.4M6 13l-1 1.6M10 14v1.8M14 13l1 1.6"/></g></svg>
         </button>
       </div>
-      {#if signupValidationErrors.passwordConfirm}
-        <p class="mt-1 text-sm text-red-500">{signupValidationErrors.passwordConfirm}</p>
-      {/if}
+      {#if signupValidationErrors.passwordConfirm}<p class="hint">{signupValidationErrors.passwordConfirm}</p>{/if}
     </div>
 
-    <!-- 버튼 -->
-    <div class="flex gap-3 pt-4">
-      <Button
-        type="button"
-        color="alternative"
-        class="w-full"
-        on:click={() => signupModal = false}
-        disabled={signupLoading}
-      >
-        취소
-      </Button>
-      <Button
-        type="submit"
-        color="blue"
-        class="w-full"
-        disabled={signupLoading}
-      >
-        {#if signupLoading}
-          <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-          </svg>
-          가입 중...
-        {:else}
-          회원가입
-        {/if}
-      </Button>
-    </div>
+    <footer>
+      <button type="button" class="btn btn-outline" on:click={() => (signupModal = false)} disabled={signupLoading}>취소</button>
+      <button type="submit" class="btn btn-dark" disabled={signupLoading}>
+        {#if signupLoading}<i class="mini-sp" aria-hidden="true"></i>가입 중...{:else}회원가입{/if}
+      </button>
+    </footer>
   </form>
-</Modal>
+</dialog>
 
+<style>
+  /* body 가 overflow:hidden 이라 자체 스크롤 */
+  .login-wrap { height: 100vh; overflow: auto; display: grid; grid-template-columns: 3fr 2fr; background: var(--bg); }
+  .login-hero { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: #f6efea; }
+  /* 마스코트 */
+  .mascot { position: relative; width: min(380px, 55%); }
+  .flip img { animation: bob 3.2s ease-in-out infinite; }
+  .flip img { display: block; width: 100%; height: auto; user-select: none; }
+  @keyframes bob { 50% { translate: 0 -8px; } }
+  .shadow { display: block; width: 46%; height: 14px; margin: -10px auto 0; border-radius: 50%; background: rgba(107,91,83,.16); filter: blur(4px); animation: shade 3.2s ease-in-out infinite; }
+  @keyframes shade { 50% { transform: scaleX(.86); opacity: .7; } }
+  @media (prefers-reduced-motion: reduce) { .flip img, .shadow { animation: none; } }
+  .login-side { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 24px; }
+  .login-card { width: 100%; max-width: 340px; }
+  @media (max-width: 768px) { .login-wrap { grid-template-columns: 1fr; } .login-hero { display: none; } }
+
+  /* 브랜드 마크 — logo-drop */
+  .brand { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-bottom: 28px; text-align: center; }
+  .brand :global(.logo) { margin-bottom: 10px; }
+  .brand span { font-size: 13px; color: var(--text-3); }
+
+  form { display: flex; flex-direction: column; gap: 14px; }
+  .login-card .field > label, .check { font-size: 14px; }
+  .login-card .field > label { font-weight: 600; color: var(--text); }
+  .login-card .input { height: 40px; font-size: 14px; }
+  .hint { margin: 2px 0 0; font-size: 12px; color: var(--red); }
+  .check { display: inline-flex; align-items: center; gap: 8px; color: var(--text-2); cursor: pointer; align-self: flex-start; }
+  .check input { width: 15px; height: 15px; margin: 0; accent-color: var(--text); }
+
+  /* #403 : 칸 흔들림 + 빨간 밑줄 */
+  .box { position: relative; }
+  .box::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--red); transform: scaleX(0); transform-origin: left; transition: transform .5s var(--ux-ease); pointer-events: none; }
+  .box.is-err::after { transform: scaleX(1); }
+  .box.is-err .input { border-color: color-mix(in srgb, var(--red) 55%, transparent); }
+  .box:global(.is-shake) { animation: u403-shake .45s cubic-bezier(.36, .07, .19, .97); }
+  @keyframes u403-shake { 15% { transform: translateX(-7px); } 35% { transform: translateX(6px); } 55% { transform: translateX(-4px); } 75% { transform: translateX(2px); } }
+
+  /* #403 : 눈 아이콘 — 감은 눈(속눈썹) ↔ 뜬 눈 */
+  .input.pw { padding-right: 44px; }
+  .eye { position: absolute; right: 4px; top: 50%; translate: 0 -50%; width: 32px; height: 32px; display: grid; place-items: center; border: 0; padding: 0; border-radius: var(--radius); background: none; color: var(--text-3); cursor: pointer; transition: color .2s, background .2s; }
+  .eye:hover { color: var(--text); background: var(--bg-hover); }
+  .eye svg { width: 20px; height: 20px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .eye .lid { transform-origin: 10px 10px; transform: scaleY(.1); transition: transform .45s var(--ux-spring); }
+  .eye .lash { opacity: 1; transform-origin: 10px 10px; transition: opacity .2s, transform .4s var(--ux-spring); }
+  .eye[aria-pressed="true"] .lid { transform: none; }
+  .eye[aria-pressed="true"] .lash { opacity: 0; transform: translateY(-3px); }
+
+  /* #438 : 로딩 → 완료 버튼 (색은 어두운 버튼, 반경은 CHAE-KEY 로) */
+  .go { --w: 100%; position: relative; align-self: center; width: var(--w); height: 42px; margin-top: 4px; padding: 0; border: 0; border-radius: var(--radius); background: var(--text); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; transform: scale(var(--k, 1)); transition: width .46s cubic-bezier(.65, 0, .35, 1), border-radius .46s cubic-bezier(.65, 0, .35, 1), background-color .35s var(--ux-ease), transform .5s cubic-bezier(.34, 1.7, .5, 1); }
+  .go:hover { --k: 1.02; background-color: #3f3f46; }
+  .go.is-down { --k: .93; transition: width .46s cubic-bezier(.65, 0, .35, 1), border-radius .46s cubic-bezier(.65, 0, .35, 1), background-color .35s var(--ux-ease), transform .12s var(--ux-ease); }
+  .go.is-grow { transition: width .62s cubic-bezier(.34, 1.32, .5, 1), border-radius .62s cubic-bezier(.34, 1.32, .5, 1), background-color .35s var(--ux-ease), transform .5s cubic-bezier(.34, 1.7, .5, 1); }
+  .go[data-s="busy"], .go[data-s="ok"] { --w: 42px; border-radius: 21px; cursor: default; }
+  .go[data-s="busy"]:hover { background-color: var(--text); --k: 1; }
+  .go-l { display: block; white-space: nowrap; transition: opacity .22s var(--ux-ease), filter .22s var(--ux-ease), transform .3s var(--ux-ease); }
+  .go[data-s="busy"] .go-l, .go[data-s="ok"] .go-l { opacity: 0; filter: blur(4px); transform: scale(.9); }
+  .go[data-s="idle"].is-grow .go-l { transition-delay: .16s; }
+  .go-sp, .go-ck { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; opacity: 0; transform: scale(.4); transition: opacity .2s var(--ux-ease), transform .4s cubic-bezier(.34, 1.6, .5, 1); pointer-events: none; }
+  .go-sp { border-radius: 50%; border: 2.5px solid color-mix(in srgb, currentColor 28%, transparent); border-top-color: currentColor; animation: u438-spin .75s linear infinite; }
+  @keyframes u438-spin { to { rotate: 360deg; } }
+  .go[data-s="busy"] .go-sp { opacity: 1; transform: none; transition-delay: .22s; }
+  .go-ck { fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+  .go-ck path { stroke-dasharray: 20; stroke-dashoffset: 20; transition: stroke-dashoffset .38s var(--ux-ease) .12s; }
+  .go[data-s="ok"], .go[data-s="ok"]:hover { background: var(--green); animation: u438-pop .5s cubic-bezier(.34, 1.7, .5, 1); }
+  @keyframes u438-pop { 40% { transform: scale(1.12); } }
+  .go[data-s="ok"] .go-ck { opacity: 1; transform: none; }
+  .go[data-s="ok"] .go-ck path { stroke-dashoffset: 0; }
+  .go-ring { position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 2px var(--green); opacity: 0; pointer-events: none; }
+  .go[data-s="ok"] .go-ring { animation: u438-ring .7s var(--ux-ease) .1s; }
+  @keyframes u438-ring { 0% { opacity: .7; transform: scale(1); } 100% { opacity: 0; transform: scale(1.7); } }
+  .sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* #062 : 카드가 고개를 젓듯 흔들림 + 문구가 펼쳐짐 */
+  .login-card:global(.is-shake) { animation: u062-no .5s cubic-bezier(.36, .07, .19, .97); }
+  @keyframes u062-no { 15% { transform: translateX(-9px) rotate(-.6deg); } 30% { transform: translateX(8px) rotate(.5deg); } 45% { transform: translateX(-6px); } 60% { transform: translateX(4px); } 75% { transform: translateX(-2px); } }
+  .err { display: grid; grid-template-rows: 0fr; margin-top: -14px; transition: grid-template-rows .35s var(--ux-ease); }
+  .err > span { overflow: hidden; min-height: 0; font-size: 13px; font-weight: 500; color: var(--red); text-align: center; }
+  .err > span::before { content: ""; display: block; height: 10px; }
+  .err.on { grid-template-rows: 1fr; }
+
+  .foot { margin: 24px 0 0; text-align: center; font-size: 13px; color: var(--text-3); }
+  .link { margin-left: 4px; padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--text); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border-strong); }
+  .link:hover { text-decoration-color: currentColor; }
+  .copy { margin: 0; font-size: 12px; color: var(--text-3); }
+
+  /* 회원가입 모달 — 네이티브 dialog */
+  .su { width: min(420px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 0; color: var(--text); box-shadow: var(--shadow-pop); overflow: auto; }
+  .su[open] { animation: su-in .2s var(--ux-ease); }
+  .su::backdrop { background: rgba(24, 24, 27, .4); }
+  .su[open]::backdrop { animation: su-fade .2s var(--ux-ease); }
+  @keyframes su-in { from { opacity: 0; transform: scale(.96); } }
+  @keyframes su-fade { from { opacity: 0; } }
+  .su form { gap: 12px; padding: 20px; }
+  .su header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .su h3 { margin: 0; font-size: 16px; font-weight: 600; }
+  .su-alert { margin: 0; padding: 8px 10px; border-radius: var(--radius); background: var(--red-soft); color: var(--red); font-size: 13px; }
+  .su .input.bad { border-color: var(--red); }
+  .su footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+  .mini-sp { width: 12px; height: 12px; border-radius: 50%; border: 2px solid color-mix(in srgb, currentColor 30%, transparent); border-top-color: currentColor; animation: u438-spin .75s linear infinite; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .login-card:global(.is-shake), .box:global(.is-shake) { animation: none; }
+  }
+</style>

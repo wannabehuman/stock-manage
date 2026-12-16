@@ -1,13 +1,15 @@
 <script>
+  import Logo from '$lib/ui/Logo.svelte';
   import '../app.css';
   import { page } from '$app/stores';
-  import Sidebar from '$lib/components/Sidebar.svelte';
+  import Sidebar from '$lib/ui/Sidebar.svelte';
+  import ToastHost from '$lib/ui/ToastHost.svelte';
   import { fly } from 'svelte/transition';
+  import { cubicOut } from 'svelte/easing';
   import { goto } from '$app/navigation';
   import { onMount } from 'svelte';
   import { beforeNavigate } from '$app/navigation';
 
-  let sidebarOpen = true;
   let isAuthenticated = false;
   let currentUser = null;
   let isInitialized = false;
@@ -79,30 +81,30 @@
   });
 </script>
 
-{#if !isInitialized}
-  <!-- 초기화 중 로딩 화면 -->
-  <div class="antialiased bg-gray-900 min-h-screen flex items-center justify-center">
-    <div class="text-center">
-      <div class="mx-auto w-16 h-16 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl flex items-center justify-center mb-4 shadow-lg animate-pulse">
-        <span class="text-2xl text-white font-bold">📦</span>
-      </div>
-      <p class="text-gray-400">로딩 중...</p>
-    </div>
-  </div>
-{:else if publicRoutes.includes($page.url.pathname)}
-  <!-- 로그인/로그아웃 페이지는 사이드바 없이 전체 화면 -->
-  <div class="antialiased bg-gray-50 dark:bg-gray-900">
-    <slot />
-  </div>
-{:else}
-  <!-- 일반 페이지는 사이드바와 함께 -->
-  <div class="antialiased bg-gray-50 dark:bg-gray-900">
-    <!-- Sidebar -->
-    <Sidebar bind:isOpen={sidebarOpen} />
+<ToastHost />
 
-    <!-- Main content -->
-    <main class="p-4 h-screen transition-all duration-300 {sidebarOpen ? 'ml-64' : 'ml-16'}">
-      <slot />
+{#if !isInitialized}
+  <div class="boot" aria-busy="true"><span class="mk"><Logo height={44} /></span></div>
+{:else if publicRoutes.includes($page.url.pathname)}
+  <slot />
+{:else}
+  <div class="app">
+    <Sidebar user={currentUser} />
+    <main>
+      {#key $page.url.pathname}
+        <div class="view" in:fly={{ y: 8, duration: 280, easing: cubicOut }}>
+          <slot />
+        </div>
+      {/key}
     </main>
   </div>
 {/if}
+
+<style>
+  .app { display: flex; height: 100vh; background: var(--bg-sub); }
+  main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--bg); }
+  .view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .boot { height: 100vh; display: grid; place-items: center; background: var(--bg-sub); }
+  .boot .mk { display: block; animation: boot 1.2s var(--ux-ease) infinite; }
+  @keyframes boot { 50% { transform: scale(.88); opacity: .6; } }
+</style>

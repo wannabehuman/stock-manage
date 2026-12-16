@@ -1,6 +1,6 @@
 <script>
-  import { Card, Breadcrumb, BreadcrumbItem, Button } from 'flowbite-svelte';
-  import { HomeSolid, FileChartBarSolid } from 'flowbite-svelte-icons';
+  import PageHeader from '$lib/ui/PageHeader.svelte';
+  import { ArrowLeftRight, Save, Plus, Download, RefreshCw, Lightbulb } from '@lucide/svelte';
   import { onMount, onDestroy } from 'svelte';
   import { AllHistoryTable } from './allHistoryTable.js';
   import { SearchForm, ItemCdInput, ItemNmInput, DateStInput, DateEdInput, SelectInput } from '../../../lib/components/forms';
@@ -49,24 +49,8 @@
   </style>
 </svelte:head>
 
-<div class="h-[calc(100vh-2rem)] flex flex-col overflow-hidden">
-<!-- Breadcrumb -->
-<div class="mb-4 flex-shrink-0">
-  <Breadcrumb class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg w-full">
-    <BreadcrumbItem href="/" home class="whitespace-nowrap">
-      <div class="flex items-center">
-        홈
-      </div>
-    </BreadcrumbItem>
-    <BreadcrumbItem class="whitespace-nowrap">
-      <div class="flex items-center">
-        <FileChartBarSolid class="w-4 h-4 mr-2 flex-shrink-0" />
-        입출고내역
-      </div>
-    </BreadcrumbItem>
-  </Breadcrumb>
-</div>
-
+<PageHeader icon={ArrowLeftRight} title="입출고내역" crumbs={['이력']} />
+<div class="page-body">
 <!-- 검색 필터 -->
 <div class="flex-shrink-0">
 <SearchForm
@@ -108,10 +92,10 @@
 </div>
 
 <!-- 입출고내역 테이블 -->
-<Card class="p-3 w-full max-w-full overflow-hidden flex-1 flex flex-col">
-  <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-3 flex-shrink-0">
-    <h2 class="text-lg font-semibold text-gray-900 dark:text-white flex-shrink-0">입출고내역 전체보기</h2>
+<div class="card table-card">
+  <div class="card-head">
+    <h2>입출고내역 전체보기</h2>
   </div>
   <div id="allHistoryTable" class="w-full flex-1 min-h-0"></div>
-</Card>
+</div>
 </div>

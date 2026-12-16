@@ -1,6 +1,7 @@
 <script>
-  import { Card, Breadcrumb, BreadcrumbItem, Button, Badge, Alert, Table, TableHead, TableHeadCell, TableBody, TableBodyRow, TableBodyCell } from 'flowbite-svelte';
-  import { HomeSolid, UserSolid, CheckCircleSolid, CloseCircleSolid, RefreshOutline } from 'flowbite-svelte-icons';
+  import { UserCheck, Check, X, RefreshCw, Inbox, ShieldBan, Users } from '@lucide/svelte';
+  import PageHeader from '$lib/ui/PageHeader.svelte';
+  import { toast } from '$lib/ui/toast.js';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
 
@@ -107,16 +108,16 @@
       });
 
       if (response.ok) {
-        alert('사용자가 승인되었습니다.');
+        toast('사용자를 승인했어요', 'ok');
         await loadPendingUsers();
         await loadAllUsers();
       } else {
         const result = await response.json();
-        alert(result.message || '사용자 승인에 실패했습니다.');
+        toast(result.message || '사용자 승인에 실패했습니다.', 'error');
       }
     } catch (error) {
       console.error('Error approving user:', error);
-      alert('사용자 승인에 실패했습니다.');
+      toast('사용자 승인에 실패했습니다.', 'error');
     }
   }
 
@@ -142,16 +143,16 @@
       });
 
       if (response.ok) {
-        alert('사용자가 거부되었습니다.');
+        toast('사용자를 거부했어요', 'info');
         await loadPendingUsers();
         await loadAllUsers();
       } else {
         const result = await response.json();
-        alert(result.message || '사용자 거부에 실패했습니다.');
+        toast(result.message || '사용자 거부에 실패했습니다.', 'error');
       }
     } catch (error) {
       console.error('Error rejecting user:', error);
-      alert('사용자 거부에 실패했습니다.');
+      toast('사용자 거부에 실패했습니다.', 'error');
     }
   }
 
@@ -181,6 +182,11 @@
     }
   }
 
+  // 로딩 실패는 토스트로 알린다
+  $: if (errorMessage) toast(errorMessage, 'error');
+
+  const STATUS_CLASS = { green: 'status-green', yellow: 'status-accent', red: 'status-red' };
+
   onMount(async () => {
     if (!checkAdminAccess()) return;
     await loadPendingUsers();
@@ -193,141 +199,124 @@
 </svelte:head>
 
 {#if !hasAdminAccess}
-  <div class="flex items-center justify-center h-64">
-    <Alert color="red">
-      <span class="font-medium">접근 권한이 없습니다.</span> 관리자만 이 페이지에 접근할 수 있습니다.
-    </Alert>
+  <div class="nodata denied">
+    <span class="empty-ic"><ShieldBan size={22} /></span>
+    <strong>접근 권한이 없습니다</strong>
+    <span>관리자만 이 페이지에 접근할 수 있습니다.</span>
   </div>
 {:else}
-  <div class="h-[calc(100vh-2rem)] flex flex-col overflow-hidden">
-    <!-- Breadcrumb -->
-    <div class="mb-4 flex-shrink-0">
-      <Breadcrumb class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg w-full">
-        <BreadcrumbItem href="/" home class="whitespace-nowrap">
-          <div class="flex items-center">
-            <!-- <HomeSolid class="w-4 h-4 mr-2 flex-shrink-0" /> -->
-            홈
+  <div class="page">
+    <PageHeader icon={UserCheck} title="회원승인" crumbs={['사용자관리']} desc="가입 신청을 승인하거나 거부합니다">
+      <button class="btn btn-outline" on:click={handleRefresh} disabled={loading}>
+        <span class="spin" class:on={loading}><RefreshCw size={14} /></span>새로고침
+      </button>
+    </PageHeader>
+
+    <div class="page-body">
+      <!-- 승인 대기 사용자 -->
+      <section class="card pending">
+        <div class="sec-head">
+          <strong>승인 대기</strong>
+          <span class="badge {pendingUsers.length ? 'badge-accent' : 'badge-gray'} num">{pendingUsers.length}</span>
+        </div>
+
+        {#if loading}
+          <div class="nodata empty">불러오는 중…</div>
+        {:else if pendingUsers.length === 0}
+          <div class="nodata empty">
+            <span class="empty-ic"><Inbox size={18} /></span>
+            {errorMessage || '승인 대기 중인 사용자가 없습니다.'}
           </div>
-        </BreadcrumbItem>
-        <BreadcrumbItem class="whitespace-nowrap">
-          <div class="flex items-center">
-            <UserSolid class="w-4 h-4 mr-2 flex-shrink-0" />
-            회원승인
+        {:else}
+          <div class="tbl-wrap">
+            <table class="tbl">
+              <thead>
+                <tr><th>사용자명</th><th>이름</th><th>이메일</th><th>역할</th><th>가입일</th><th class="r">작업</th></tr>
+              </thead>
+              <tbody>
+                {#each pendingUsers as user (user.id)}
+                  <tr>
+                    <td class="mono">{user.username}</td>
+                    <td>{user.name}</td>
+                    <td class="t2">{user.email || '-'}</td>
+                    <td><span class="badge badge-{getRoleBadge(user.role).color}">{getRoleBadge(user.role).text}</span></td>
+                    <td class="num t2">{new Date(user.createdAt).toLocaleDateString()}</td>
+                    <td class="r">
+                      <div class="acts">
+                        <button class="btn btn-sm btn-green" on:click={() => approveUser(user.id)}><Check size={13} />승인</button>
+                        <button class="btn btn-sm btn-red" on:click={() => rejectUser(user.id)}><X size={13} />거부</button>
+                      </div>
+                    </td>
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
           </div>
-        </BreadcrumbItem>
-      </Breadcrumb>
+        {/if}
+      </section>
+
+      <!-- 전체 사용자 목록 -->
+      <section class="card all">
+        <div class="sec-head">
+          <strong>전체 사용자</strong>
+          <span class="badge badge-gray num">{allUsers.length}</span>
+        </div>
+
+        {#if allUsers.length === 0}
+          <div class="nodata empty">
+            <span class="empty-ic"><Users size={18} /></span>
+            등록된 사용자가 없습니다.
+          </div>
+        {:else}
+          <div class="tbl-wrap fill">
+            <table class="tbl">
+              <thead>
+                <tr><th>사용자명</th><th>이름</th><th>이메일</th><th>역할</th><th>상태</th><th>가입일</th><th>승인일</th></tr>
+              </thead>
+              <tbody>
+                {#each allUsers as user (user.id)}
+                  <tr>
+                    <td class="mono">{user.username}</td>
+                    <td>{user.name}</td>
+                    <td class="t2">{user.email || '-'}</td>
+                    <td><span class="badge badge-{getRoleBadge(user.role).color}">{getRoleBadge(user.role).text}</span></td>
+                    <td><span class="status {STATUS_CLASS[getStatusBadge(user.status).color]}">{getStatusBadge(user.status).text}</span></td>
+                    <td class="num t2">{new Date(user.createdAt).toLocaleDateString()}</td>
+                    <td class="num t2">{user.approvedAt ? new Date(user.approvedAt).toLocaleDateString() : '-'}</td>
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+          </div>
+        {/if}
+      </section>
     </div>
-
-    {#if errorMessage}
-      <Alert color="red" class="mb-4">
-        {errorMessage}
-      </Alert>
-    {/if}
-
-    <!-- 승인 대기 사용자 -->
-    <Card padding="none" class="p-3 mb-4 w-full max-w-full overflow-hidden flex-shrink-0">
-      <div class="flex justify-between items-center mb-3">
-        <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
-          승인 대기 사용자 ({pendingUsers.length})
-        </h2>
-        <Button color="blue" size="sm" on:click={handleRefresh} disabled={loading}>
-          <RefreshOutline class="w-4 h-4 mr-2" />
-          새로고침
-        </Button>
-      </div>
-
-      {#if loading}
-        <div class="text-center py-8">
-          <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 dark:border-white"></div>
-          <p class="mt-2 text-gray-600 dark:text-gray-400">로딩 중...</p>
-        </div>
-      {:else if pendingUsers.length === 0}
-        <div class="text-center py-8 text-gray-500 dark:text-gray-400">
-          승인 대기 중인 사용자가 없습니다.
-        </div>
-      {:else}
-        <div class="overflow-x-auto">
-          <Table>
-            <TableHead>
-              <TableHeadCell>사용자명</TableHeadCell>
-              <TableHeadCell>이름</TableHeadCell>
-              <TableHeadCell>이메일</TableHeadCell>
-              <TableHeadCell>역할</TableHeadCell>
-              <TableHeadCell>가입일</TableHeadCell>
-              <TableHeadCell>작업</TableHeadCell>
-            </TableHead>
-            <TableBody>
-              {#each pendingUsers as user (user.id)}
-                <TableBodyRow>
-                  <TableBodyCell>{user.username}</TableBodyCell>
-                  <TableBodyCell>{user.name}</TableBodyCell>
-                  <TableBodyCell>{user.email || '-'}</TableBodyCell>
-                  <TableBodyCell>
-                    <Badge color={getRoleBadge(user.role).color}>{getRoleBadge(user.role).text}</Badge>
-                  </TableBodyCell>
-                  <TableBodyCell>{new Date(user.createdAt).toLocaleDateString()}</TableBodyCell>
-                  <TableBodyCell>
-                    <div class="flex gap-2">
-                      <Button color="green" size="xs" on:click={() => approveUser(user.id)}>
-                        <CheckCircleSolid class="w-4 h-4 mr-1" />
-                        승인
-                      </Button>
-                      <Button color="red" size="xs" on:click={() => rejectUser(user.id)}>
-                        <CloseCircleSolid class="w-4 h-4 mr-1" />
-                        거부
-                      </Button>
-                    </div>
-                  </TableBodyCell>
-                </TableBodyRow>
-              {/each}
-            </TableBody>
-          </Table>
-        </div>
-      {/if}
-    </Card>
-
-    <!-- 전체 사용자 목록 -->
-    <Card padding="none" class="p-3 w-full max-w-full overflow-hidden flex-1 flex flex-col">
-      <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-3">
-        전체 사용자 ({allUsers.length})
-      </h2>
-
-      {#if allUsers.length === 0}
-        <div class="text-center py-8 text-gray-500 dark:text-gray-400">
-          등록된 사용자가 없습니다.
-        </div>
-      {:else}
-        <div class="overflow-x-auto flex-1">
-          <Table>
-            <TableHead>
-              <TableHeadCell>사용자명</TableHeadCell>
-              <TableHeadCell>이름</TableHeadCell>
-              <TableHeadCell>이메일</TableHeadCell>
-              <TableHeadCell>역할</TableHeadCell>
-              <TableHeadCell>상태</TableHeadCell>
-              <TableHeadCell>가입일</TableHeadCell>
-              <TableHeadCell>승인일</TableHeadCell>
-            </TableHead>
-            <TableBody>
-              {#each allUsers as user (user.id)}
-                <TableBodyRow>
-                  <TableBodyCell>{user.username}</TableBodyCell>
-                  <TableBodyCell>{user.name}</TableBodyCell>
-                  <TableBodyCell>{user.email || '-'}</TableBodyCell>
-                  <TableBodyCell>
-                    <Badge color={getRoleBadge(user.role).color}>{getRoleBadge(user.role).text}</Badge>
-                  </TableBodyCell>
-                  <TableBodyCell>
-                    <Badge color={getStatusBadge(user.status).color}>{getStatusBadge(user.status).text}</Badge>
-                  </TableBodyCell>
-                  <TableBodyCell>{new Date(user.createdAt).toLocaleDateString()}</TableBodyCell>
-                  <TableBodyCell>{user.approvedAt ? new Date(user.approvedAt).toLocaleDateString() : '-'}</TableBodyCell>
-                </TableBodyRow>
-              {/each}
-            </TableBody>
-          </Table>
-        </div>
-      {/if}
-    </Card>
   </div>
 {/if}
+
+<style>
+  .page { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+  .denied { height: 100%; flex-direction: column; gap: 8px; }
+  .denied strong { margin-top: 4px; font-size: 14px; font-weight: 600; color: var(--text); }
+  .card { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .pending { flex-shrink: 0; max-height: 45%; }
+  .all { flex: 1; }
+  .sec-head { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .sec-head strong { font-size: 13px; font-weight: 600; }
+  .empty { flex-direction: column; gap: 10px; padding: 36px 24px; }
+  .empty .empty-ic { width: 40px; height: 40px; }
+  .tbl-wrap { overflow: auto; min-height: 0; }
+  .tbl-wrap.fill { flex: 1; }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .tbl th { position: sticky; top: 0; z-index: 1; height: 32px; padding: 0 12px; text-align: left; font-size: 12px; font-weight: 500; color: var(--text-3); background: var(--bg-sub); border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .tbl td { height: 40px; padding: 0 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .tbl tbody tr { transition: background .12s; }
+  .tbl tbody tr:hover { background: var(--bg-sub); }
+  .tbl tbody tr:last-child td { border-bottom: 0; }
+  .r { text-align: right !important; }
+  .t2 { color: var(--text-2); }
+  .acts { display: inline-flex; gap: 6px; }
+  .spin { display: inline-flex; }
+  .spin.on { animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>

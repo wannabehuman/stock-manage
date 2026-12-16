@@ -1,6 +1,13 @@
+<!-- Lucian UX/UI Prompt #436 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#436 -->
+<!-- Lucian UX/UI Prompt #036 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#036 -->
 <script>
-  import { Card, Breadcrumb, BreadcrumbItem, Button, Modal, Label, Input, Select, Table, TableBody, TableBodyCell, TableBodyRow, TableHead, TableHeadCell, Badge } from 'flowbite-svelte';
-  import { HomeSolid, CogSolid, UsersSolid, PlusOutline, EditOutline, TrashBinOutline, LockOpenOutline } from 'flowbite-svelte-icons';
+  import { Users, UserPlus, Pencil, KeyRound, Trash, Search, Inbox } from '@lucide/svelte';
+  import PageHeader from '$lib/ui/PageHeader.svelte';
+  import Dialog from '$lib/ui/Dialog.svelte';
+  import Select from '$lib/ui/Select.svelte';
+  import DeleteConfirm from '$lib/ui/DeleteConfirm.svelte';
+  import PasswordMeter from '$lib/ui/PasswordMeter.svelte';
+  import { toast } from '$lib/ui/toast.js';
   import { onMount } from 'svelte';
 
   let users = [];
@@ -76,9 +83,9 @@
           const userStr = localStorage.getItem('user');
           if (userStr) {
             const user = JSON.parse(userStr);
-            alert(`관리자 권한이 필요합니다.\n현재 사용자: ${user.username}\n현재 권한: ${user.role}\n현재 상태: ${user.status}`);
+            toast(`관리자 권한이 필요합니다. (현재 사용자: ${user.username} · 권한: ${user.role} · 상태: ${user.status})`, 'error');
           } else {
-            alert('관리자 권한이 필요합니다.');
+            toast('관리자 권한이 필요합니다.', 'error');
           }
           return;
         }
@@ -98,7 +105,7 @@
       applyFilters();
     } catch (error) {
       console.error('사용자 목록 조회 실패:', error);
-      alert(error.message || '사용자 목록을 불러오는데 실패했습니다.');
+      toast(error.message || '사용자 목록을 불러오는데 실패했습니다.', 'error');
     }
   }
 
@@ -166,19 +173,19 @@
           throw new Error(error.message || '사용자 수정 실패');
         }
 
-        alert('사용자 정보가 수정되었습니다.');
+        toast('사용자 정보를 수정했어요', 'ok');
       } else {
         // 추가 - 유효성 검사
         if (!formData.username || formData.username.length < 4) {
-          alert('아이디는 4자 이상이어야 합니다.');
+          toast('아이디는 4자 이상이어야 합니다.', 'error');
           return;
         }
         if (!formData.password || formData.password.length < 6) {
-          alert('비밀번호는 6자 이상이어야 합니다.');
+          toast('비밀번호는 6자 이상이어야 합니다.', 'error');
           return;
         }
         if (!formData.name || formData.name.length < 2) {
-          alert('이름은 2자 이상이어야 합니다.');
+          toast('이름은 2자 이상이어야 합니다.', 'error');
           return;
         }
 
@@ -203,20 +210,19 @@
         }
 
         // 회원가입 후 상태/권한 업데이트가 필요한 경우 (관리자가 직접 추가하는 경우)
-        alert('사용자가 추가되었습니다. 필요시 승인 상태를 변경해주세요.');
+        toast('사용자를 추가했어요. 필요하면 승인 상태를 변경해주세요.', 'ok');
       }
 
       showModal = false;
       loadUsers();
     } catch (error) {
       console.error('저장 실패:', error);
-      alert(error.message || '저장에 실패했습니다.');
+      toast(error.message || '저장에 실패했습니다.', 'error');
     }
   }
 
   async function deleteUser(userId, username) {
-    if (!confirm(`정말로 "${username}" 사용자를 삭제하시겠습니까?`)) return;
-
+    // 확인은 DeleteConfirm(#436) 모달에서 받는다
     try {
       const response = await fetch(`/api/users/${userId}`, {
         method: 'DELETE',
@@ -230,11 +236,11 @@
         throw new Error(error.message || '사용자 삭제 실패');
       }
 
-      alert('사용자가 삭제되었습니다.');
+      toast('사용자를 삭제했어요', 'ok');
       loadUsers();
     } catch (error) {
       console.error('삭제 실패:', error);
-      alert(error.message || '삭제에 실패했습니다.');
+      toast(error.message || '삭제에 실패했습니다.', 'error');
     }
   }
 
@@ -247,7 +253,7 @@
 
   async function resetPassword() {
     if (!newPassword || newPassword.length < 6) {
-      alert('비밀번호는 최소 6자 이상이어야 합니다.');
+      toast('비밀번호는 최소 6자 이상이어야 합니다.', 'error');
       return;
     }
 
@@ -267,17 +273,17 @@
       }
 
       const result = await response.json();
-      alert(result.message || '비밀번호가 초기화되었습니다.');
+      toast(result.message || '비밀번호를 초기화했어요', 'ok');
       showResetPasswordModal = false;
     } catch (error) {
       console.error('비밀번호 초기화 실패:', error);
-      alert(error.message || '비밀번호 초기화에 실패했습니다.');
+      toast(error.message || '비밀번호 초기화에 실패했습니다.', 'error');
     }
   }
 
   function getStatusBadge(status) {
     const statusMap = {
-      'pending': { color: 'yellow', text: '승인대기' },
+      'pending': { color: 'accent', text: '승인대기' },
       'active': { color: 'green', text: '활성' },
       'rejected': { color: 'red', text: '승인거부' }
     };
@@ -286,260 +292,182 @@
 
   function getRoleBadge(role) {
     const roleMap = {
-      'admin': { color: 'purple', text: '관리자' },
-      'user': { color: 'blue', text: '일반사용자' }
+      'admin': { color: 'accent', text: '관리자' },
+      'user': { color: 'gray', text: '일반사용자' }
     };
     return roleMap[role] || { color: 'gray', text: role };
   }
+
+  // 삭제 확인 모달 대상
+  let deleteTarget = null;
+  let showDeleteConfirm = false;
+  function askDelete(user) {
+    deleteTarget = user;
+    showDeleteConfirm = true;
+  }
+
 </script>
 
 <svelte:head>
   <title>회원관리 - 재고관리시스템</title>
 </svelte:head>
 
-<div class="h-[calc(100vh-2rem)] flex flex-col overflow-hidden">
-<!-- Breadcrumb -->
-<div class="mb-4 flex-shrink-0">
-  <Breadcrumb class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg w-full">
-    <BreadcrumbItem href="/" home class="whitespace-nowrap">
-      <div class="flex items-center">
-        <!-- <HomeSolid class="w-4 h-4 mr-2 flex-shrink-0" /> -->
-        홈
-      </div>
-    </BreadcrumbItem>
-    <BreadcrumbItem href="/system" class="whitespace-nowrap">
-      <div class="flex items-center">
-        <CogSolid class="w-4 h-4 mr-2 flex-shrink-0" />
-        시스템관리
-      </div>
-    </BreadcrumbItem>
-    <BreadcrumbItem class="whitespace-nowrap">
-      <div class="flex items-center">
-        <UsersSolid class="w-4 h-4 mr-2 flex-shrink-0" />
-        회원관리
-      </div>
-    </BreadcrumbItem>
-  </Breadcrumb>
-</div>
+<div class="page">
+  <PageHeader icon={Users} title="회원관리" crumbs={['시스템관리']} desc="계정·권한·승인 상태를 관리합니다">
+    <button class="btn btn-accent" on:click={openAddModal}><UserPlus size={14} />회원 추가</button>
+  </PageHeader>
 
-<!-- 검색 필터 -->
-<Card class="mb-4 flex-shrink-0">
-  <h3 class="text-lg font-semibold mb-4">검색 조건</h3>
-  <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-    <div>
-      <Label for="search-username" class="mb-2">사용자ID</Label>
-      <Input
-        id="search-username"
-        type="text"
-        placeholder="사용자ID 입력"
-        bind:value={searchUsername}
-        on:input={applyFilters}
-      />
+  <div class="page-body">
+    <!-- 검색 필터 -->
+    <div class="filters">
+      <div class="field">
+        <label for="search-username">사용자ID</label>
+        <input id="search-username" class="input" type="text" placeholder="사용자ID 입력" bind:value={searchUsername} on:input={applyFilters} />
+      </div>
+      <div class="field">
+        <label for="search-name">이름</label>
+        <input id="search-name" class="input" type="text" placeholder="이름 입력" bind:value={searchName} on:input={applyFilters} />
+      </div>
+      <div class="field">
+        <label for="search-status">상태</label>
+        <Select id="search-status" bind:value={searchStatus} on:change={applyFilters} options={[
+          { value: '', label: '전체' }, { value: 'pending', label: '승인대기' }, { value: 'active', label: '활성' }, { value: 'rejected', label: '승인거부' }
+        ]} />
+      </div>
+      <button class="btn btn-dark" on:click={applyFilters}><Search size={14} />검색</button>
     </div>
-    <div>
-      <Label for="search-name" class="mb-2">이름</Label>
-      <Input
-        id="search-name"
-        type="text"
-        placeholder="이름 입력"
-        bind:value={searchName}
-        on:input={applyFilters}
-      />
-    </div>
-    <div>
-      <Label for="search-status" class="mb-2">상태</Label>
-      <Select
-        id="search-status"
-        bind:value={searchStatus}
-        on:change={applyFilters}
-      >
-        <option value="">전체</option>
-        <option value="pending">승인대기</option>
-        <option value="active">활성</option>
-        <option value="rejected">승인거부</option>
-      </Select>
-    </div>
-    <div class="flex items-end">
-      <Button color="blue" on:click={applyFilters}>검색</Button>
-    </div>
-  </div>
-</Card>
 
-<!-- 회원 목록 -->
-<Card class="p-3 w-full max-w-full overflow-hidden flex-1 flex flex-col">
-  <div class="flex justify-between items-center mb-4 flex-shrink-0">
-    <h3 class="text-lg font-semibold">회원 목록 ({filteredUsers.length}명)</h3>
-    <Button color="green" on:click={openAddModal}>
-      <PlusOutline class="w-4 h-4 mr-2" />
-      회원 추가
-    </Button>
+    <!-- 회원 목록 -->
+    <section class="card list">
+      <div class="sec-head">
+        <strong>회원 목록</strong>
+        <span class="badge badge-gray num">{filteredUsers.length}명</span>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead>
+            <tr><th>사용자ID</th><th>이름</th><th>이메일</th><th>전화번호</th><th>권한</th><th>상태</th><th>가입일</th><th class="r">관리</th></tr>
+          </thead>
+          <tbody>
+            {#each filteredUsers as user}
+              <tr>
+                <td class="mono">{user.username}</td>
+                <td>{user.name}</td>
+                <td class="t2">{user.email || '-'}</td>
+                <td class="num t2">{user.phone || '-'}</td>
+                <td><span class="badge badge-{getRoleBadge(user.role).color}">{getRoleBadge(user.role).text}</span></td>
+                <td><span class="status status-{getStatusBadge(user.status).color}">{getStatusBadge(user.status).text}</span></td>
+                <td class="num t2">{new Date(user.createdAt).toLocaleDateString('ko-KR')}</td>
+                <td class="r">
+                  <div class="acts">
+                    <button class="icon-btn" title="수정" aria-label="수정" on:click={() => openEditModal(user)}><Pencil size={14} /></button>
+                    <button class="icon-btn" title="비밀번호 초기화" aria-label="비밀번호 초기화" on:click={() => openResetPasswordModal(user.id, user.username)}><KeyRound size={14} /></button>
+                    <button class="icon-btn del" title="삭제" aria-label="삭제" on:click={() => askDelete(user)}><Trash size={14} /></button>
+                  </div>
+                </td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+        {#if !filteredUsers.length}
+          <div class="nodata empty"><span class="empty-ic"><Inbox size={18} /></span>조건에 맞는 회원이 없습니다.</div>
+        {/if}
+      </div>
+    </section>
   </div>
-
-  <div class="overflow-auto flex-1">
-    <Table hoverable={true}>
-      <TableHead>
-        <TableHeadCell>사용자ID</TableHeadCell>
-        <TableHeadCell>이름</TableHeadCell>
-        <TableHeadCell>이메일</TableHeadCell>
-        <TableHeadCell>전화번호</TableHeadCell>
-        <TableHeadCell>권한</TableHeadCell>
-        <TableHeadCell>상태</TableHeadCell>
-        <TableHeadCell>가입일</TableHeadCell>
-        <TableHeadCell>관리</TableHeadCell>
-      </TableHead>
-      <TableBody>
-        {#each filteredUsers as user}
-          <TableBodyRow>
-            <TableBodyCell>{user.username}</TableBodyCell>
-            <TableBodyCell>{user.name}</TableBodyCell>
-            <TableBodyCell>{user.email || '-'}</TableBodyCell>
-            <TableBodyCell>{user.phone || '-'}</TableBodyCell>
-            <TableBodyCell>
-              <Badge color={getRoleBadge(user.role).color}>{getRoleBadge(user.role).text}</Badge>
-            </TableBodyCell>
-            <TableBodyCell>
-              <Badge color={getStatusBadge(user.status).color}>{getStatusBadge(user.status).text}</Badge>
-            </TableBodyCell>
-            <TableBodyCell>{new Date(user.createdAt).toLocaleDateString('ko-KR')}</TableBodyCell>
-            <TableBodyCell>
-              <div class="flex gap-2">
-                <Button size="xs" color="blue" on:click={() => openEditModal(user)}>
-                  <EditOutline class="w-3 h-3" />
-                </Button>
-                <Button size="xs" color="yellow" on:click={() => openResetPasswordModal(user.id, user.username)}>
-                  <LockOpenOutline class="w-3 h-3" />
-                </Button>
-                <Button size="xs" color="red" on:click={() => deleteUser(user.id, user.username)}>
-                  <TrashBinOutline class="w-3 h-3" />
-                </Button>
-              </div>
-            </TableBodyCell>
-          </TableBodyRow>
-        {/each}
-      </TableBody>
-    </Table>
-  </div>
-</Card>
 </div>
 
 <!-- 회원 추가/수정 모달 -->
-<Modal bind:open={showModal} size="md" autoclose={false}>
-  <h3 class="text-xl font-semibold mb-4">
-    {isEditMode ? '회원 정보 수정' : '회원 추가'}
-  </h3>
-
-  <div class="space-y-4">
+<Dialog title={isEditMode ? '회원 정보 수정' : '회원 추가'} open={showModal} width="520px" on:close={() => (showModal = false)}>
+  <div class="grid2">
     {#if !isEditMode}
-      <div>
-        <Label for="username" class="mb-2">사용자ID *</Label>
-        <Input
-          id="username"
-          type="text"
-          bind:value={formData.username}
-          required
-        />
+      <div class="field">
+        <label for="username">사용자ID <em>*</em></label>
+        <input id="username" class="input" type="text" bind:value={formData.username} required />
       </div>
-      <div>
-        <Label for="password" class="mb-2">비밀번호 *</Label>
-        <Input
-          id="password"
-          type="password"
-          bind:value={formData.password}
-          required
-        />
+      <div class="field">
+        <label for="name">이름 <em>*</em></label>
+        <input id="name" class="input" type="text" bind:value={formData.name} required />
+      </div>
+      <div class="span2">
+        <PasswordMeter id="password" label="비밀번호 *" bind:value={formData.password} />
       </div>
     {:else}
-      <div>
-        <Label class="mb-2">사용자ID</Label>
-        <Input
-          type="text"
-          value={formData.username}
-          disabled
-        />
+      <div class="field">
+        <label for="username-ro">사용자ID</label>
+        <input id="username-ro" class="input" type="text" value={formData.username} disabled />
+      </div>
+      <div class="field">
+        <label for="name">이름 <em>*</em></label>
+        <input id="name" class="input" type="text" bind:value={formData.name} required />
       </div>
     {/if}
 
-    <div>
-      <Label for="name" class="mb-2">이름 *</Label>
-      <Input
-        id="name"
-        type="text"
-        bind:value={formData.name}
-        required
-      />
+    <div class="field">
+      <label for="email">이메일</label>
+      <input id="email" class="input" type="email" bind:value={formData.email} />
     </div>
-
-    <div>
-      <Label for="email" class="mb-2">이메일</Label>
-      <Input
-        id="email"
-        type="email"
-        bind:value={formData.email}
-      />
+    <div class="field">
+      <label for="phone">전화번호</label>
+      <input id="phone" class="input" type="tel" bind:value={formData.phone} />
     </div>
-
-    <div>
-      <Label for="phone" class="mb-2">전화번호</Label>
-      <Input
-        id="phone"
-        type="tel"
-        bind:value={formData.phone}
-      />
+    <div class="field">
+      <label for="role">권한 <em>*</em></label>
+      <Select id="role" bind:value={formData.role} required options={[{ value: 'user', label: '일반사용자' }, { value: 'admin', label: '관리자' }]} />
     </div>
-
-    <div>
-      <Label for="role" class="mb-2">권한 *</Label>
-      <Select
-        id="role"
-        bind:value={formData.role}
-        required
-      >
-        <option value="user">일반사용자</option>
-        <option value="admin">관리자</option>
-      </Select>
-    </div>
-
-    <div>
-      <Label for="status" class="mb-2">상태 *</Label>
-      <Select
-        id="status"
-        bind:value={formData.status}
-        required
-      >
-        <option value="pending">승인대기</option>
-        <option value="active">활성</option>
-        <option value="rejected">승인거부</option>
-      </Select>
+    <div class="field">
+      <label for="status">상태 <em>*</em></label>
+      <Select id="status" bind:value={formData.status} required options={[
+        { value: 'pending', label: '승인대기' }, { value: 'active', label: '활성' }, { value: 'rejected', label: '승인거부' }
+      ]} />
     </div>
   </div>
-
   <svelte:fragment slot="footer">
-    <Button color="blue" on:click={saveUser}>저장</Button>
-    <Button color="alternative" on:click={() => showModal = false}>취소</Button>
+    <button class="btn btn-outline" on:click={() => (showModal = false)}>취소</button>
+    <button class="btn btn-dark" on:click={saveUser}>저장</button>
   </svelte:fragment>
-</Modal>
+</Dialog>
 
 <!-- 비밀번호 초기화 모달 -->
-<Modal bind:open={showResetPasswordModal} size="sm" autoclose={false}>
-  <h3 class="text-xl font-semibold mb-4">비밀번호 초기화</h3>
-
-  <p class="mb-4 text-gray-600">
-    <strong>{resetPasswordUsername}</strong> 사용자의 비밀번호를 초기화합니다.
-  </p>
-
-  <div>
-    <Label for="new-password" class="mb-2">새 비밀번호 (최소 6자)</Label>
-    <Input
-      id="new-password"
-      type="password"
-      bind:value={newPassword}
-      placeholder="새 비밀번호 입력"
-      required
-    />
-  </div>
-
+<Dialog title="비밀번호 초기화" open={showResetPasswordModal} width="420px" on:close={() => (showResetPasswordModal = false)}>
+  <p class="lead"><strong>{resetPasswordUsername}</strong> 사용자의 비밀번호를 초기화합니다.</p>
+  <PasswordMeter id="new-password" label="새 비밀번호 (최소 6자)" bind:value={newPassword} placeholder="새 비밀번호 입력" />
   <svelte:fragment slot="footer">
-    <Button color="blue" on:click={resetPassword}>초기화</Button>
-    <Button color="alternative" on:click={() => showResetPasswordModal = false}>취소</Button>
+    <button class="btn btn-outline" on:click={() => (showResetPasswordModal = false)}>취소</button>
+    <button class="btn btn-dark" on:click={resetPassword}>초기화</button>
   </svelte:fragment>
-</Modal>
+</Dialog>
+
+<!-- 삭제 확인 (#436) -->
+<DeleteConfirm
+  bind:open={showDeleteConfirm}
+  title="회원을 삭제할까요?"
+  desc={deleteTarget ? `‘${deleteTarget.username}’ 계정이 지워지고, 되돌릴 수 없어요.` : ''}
+  onConfirm={() => deleteUser(deleteTarget.id, deleteTarget.username)}
+/>
+
+<style>
+  .page { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+  .filters { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; flex-shrink: 0; }
+  .filters .field { width: 180px; }
+  .list { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .sec-head { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .sec-head strong { font-size: 13px; font-weight: 600; }
+  .tbl-wrap { flex: 1; min-height: 0; overflow: auto; }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .tbl th { position: sticky; top: 0; z-index: 1; height: 32px; padding: 0 12px; text-align: left; font-size: 12px; font-weight: 500; color: var(--text-3); background: var(--bg-sub); border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .tbl td { height: 40px; padding: 0 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .tbl tbody tr { transition: background .12s; }
+  .tbl tbody tr:hover { background: var(--bg-sub); }
+  .r { text-align: right !important; }
+  .t2 { color: var(--text-2); }
+  .acts { display: inline-flex; gap: 2px; }
+  .icon-btn.del:hover { background: var(--red-soft); color: var(--red); }
+  .empty { flex-direction: column; gap: 10px; padding: 48px 24px; }
+  .empty .empty-ic { width: 40px; height: 40px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; }
+  .span2 { grid-column: 1 / -1; }
+  em { font-style: normal; color: var(--red); }
+  .lead { margin: 0 0 14px; font-size: 13px; color: var(--text-2); }
+  .lead strong { font-weight: 600; color: var(--text); }
+</style>

@@ -1,7 +1,11 @@
+<!-- Lucian UX/UI Prompt #036 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#036 -->
 <script>
-  import { Card, Breadcrumb, BreadcrumbItem, Label, Input, Button, Modal, Avatar, Fileupload } from 'flowbite-svelte';
-  import { HomeSolid, UserSolid, LockSolid} from 'flowbite-svelte-icons';
+  import { UserRound, Lock, Save, Camera, Check } from '@lucide/svelte';
   import { onMount } from 'svelte';
+  import PageHeader from '$lib/ui/PageHeader.svelte';
+  import Dialog from '$lib/ui/Dialog.svelte';
+  import PasswordMeter from '$lib/ui/PasswordMeter.svelte';
+  import { toast } from '$lib/ui/toast.js';
 
   // 현재 사용자 정보
   let userInfo = {
@@ -22,6 +26,8 @@
   let showAvatarModal = false;
   let selectedFile = null;
   let previewUrl = null;
+
+  $: initial = (userInfo.name || '?').trim().charAt(0);
 
   // localStorage에서 사용자 정보 불러오기
   onMount(() => {
@@ -51,7 +57,7 @@
         localStorage.setItem('user', JSON.stringify(user));
       }
     }
-    alert("계정 정보가 성공적으로 업데이트되었습니다.");
+    toast('계정 정보를 저장했어요', 'ok');
   }
 
   function openPasswordModal() {
@@ -69,17 +75,17 @@
   async function updatePassword() {
     // 비밀번호 확인
     if (passwordData.newPassword !== passwordData.confirmPassword) {
-      alert("새 비밀번호가 일치하지 않습니다.");
+      toast("새 비밀번호가 일치하지 않습니다.", 'error');
       return;
     }
 
     if (!passwordData.currentPassword || !passwordData.newPassword) {
-      alert("모든 필드를 입력해주세요.");
+      toast("모든 필드를 입력해주세요.", 'error');
       return;
     }
 
     if (passwordData.newPassword.length < 6) {
-      alert("새 비밀번호는 6자 이상이어야 합니다.");
+      toast("새 비밀번호는 6자 이상이어야 합니다.", 'error');
       return;
     }
 
@@ -87,7 +93,7 @@
       // 현재 로그인한 사용자 정보 가져오기
       const userStr = localStorage.getItem('user');
       if (!userStr) {
-        alert("로그인 정보가 없습니다. 다시 로그인해주세요.");
+        toast("로그인 정보가 없습니다. 다시 로그인해주세요.", 'error');
         return;
       }
       const user = JSON.parse(userStr);
@@ -109,14 +115,14 @@
       const result = await response.json();
 
       if (response.ok) {
-        alert("비밀번호가 성공적으로 변경되었습니다.");
+        toast("비밀번호를 변경했어요", 'ok');
         closePasswordModal();
       } else {
-        alert(result.message || "비밀번호 변경에 실패했습니다.");
+        toast(result.message || "비밀번호 변경에 실패했습니다.", 'error');
       }
     } catch (error) {
       console.error('Password change error:', error);
-      alert("비밀번호 변경 중 오류가 발생했습니다.");
+      toast("비밀번호 변경 중 오류가 발생했습니다.", 'error');
     }
   }
 
@@ -136,12 +142,12 @@
     const file = event.target.files[0];
     if (file) {
       if (!file.type.startsWith('image/')) {
-        alert('이미지 파일만 업로드 가능합니다.');
+        toast('이미지 파일만 업로드 가능합니다.', 'error');
         return;
       }
 
       if (file.size > 5 * 1024 * 1024) { // 5MB 제한
-        alert('파일 크기는 5MB를 초과할 수 없습니다.');
+        toast('파일 크기는 5MB를 초과할 수 없습니다.', 'error');
         return;
       }
 
@@ -158,7 +164,7 @@
 
   function uploadAvatar() {
     if (!previewUrl) {
-      alert('이미지를 선택해주세요.');
+      toast('이미지를 선택해주세요.', 'error');
       return;
     }
 
@@ -171,7 +177,7 @@
       window.dispatchEvent(new Event('avatarUpdated'));
     }
 
-    alert('프로필 사진이 성공적으로 변경되었습니다.');
+    toast('프로필 사진을 변경했어요', 'ok');
     closeAvatarModal();
   }
 </script>
@@ -180,175 +186,96 @@
   <title>계정관리 - 재고관리시스템</title>
 </svelte:head>
 
-<div class="page-container">
-<div class="breadcrumb-container">
-  <Breadcrumb class="breadcrumb-responsive">
-    <BreadcrumbItem href="/" home class="whitespace-nowrap">
-      <div class="flex items-center">
-        <!-- <HomeSolid class="w-4 h-4 mr-2 flex-shrink-0" /> -->
-        홈
-      </div>
-    </BreadcrumbItem>
-    <BreadcrumbItem class="whitespace-nowrap">
-      <div class="flex items-center">
-        <UserSolid class="w-4 h-4 mr-2 flex-shrink-0" />
-        계정관리
-      </div>
-    </BreadcrumbItem>
-  </Breadcrumb>
-</div>
+<div class="page">
+  <PageHeader icon={UserRound} title="계정관리" crumbs={['사용자관리']} desc="내 프로필과 비밀번호를 관리합니다">
+    <button class="btn btn-outline" on:click={openPasswordModal}><Lock size={14} />비밀번호 변경</button>
+    <button class="btn btn-dark" on:click={updateProfile}><Save size={14} />정보 저장</button>
+  </PageHeader>
 
-<div class="flex justify-center items-center min-h-[60vh]">
-  <div class="max-w-2xl w-full">
-    <Card class="card-responsive card-compact">
-    <div class="card-header">
-      <h2 class="card-title">계정 정보</h2>
-    </div>
-    <div class="card-content">
+  <div class="page-scroll">
+    <div class="card card-pad wrap">
+      <div class="card-head"><strong>계정 정보</strong></div>
 
-    <!-- 프로필 사진 섹션 -->
-    <div class="flex items-center justify-center mb-6">
-      <div class="relative">
-        <Avatar src={userInfo.avatar} size="xl" class="ring-4 ring-blue-500" />
-        <button
-          on:click={openAvatarModal}
-          class="absolute bottom-0 right-0 bg-blue-600 hover:bg-blue-700 text-white rounded-full p-2 shadow-lg transition-all"
-          title="프로필 사진 변경"
-        >
-          <!-- <CameraSolid class="w-4 h-4" /> -->
-        </button>
+      <div class="form-row">
+        <span class="lab">프로필 사진</span>
+        <div class="av-line">
+          <div class="av">
+            {#if userInfo.avatar}<img src={userInfo.avatar} alt="프로필" />{:else}{initial}{/if}
+          </div>
+          <button class="btn btn-outline btn-sm" on:click={openAvatarModal}><Camera size={13} />사진 변경</button>
+        </div>
       </div>
-    </div>
 
-    <div class="space-y-4">
-      <div>
-        <Label for="name" class="mb-2">이름</Label>
-        <Input 
-          id="name" 
-          bind:value={userInfo.name} 
-          placeholder="이름을 입력하세요"
-        />
+      <div class="form-row">
+        <label for="name">이름</label>
+        <input id="name" class="input" bind:value={userInfo.name} placeholder="이름을 입력하세요" />
       </div>
-      
-      <div>
-        <Label for="email" class="mb-2">이메일</Label>
-        <Input 
-          id="email" 
-          type="email"
-          bind:value={userInfo.email} 
-          placeholder="이메일을 입력하세요"
-        />
+
+      <div class="form-row last">
+        <label for="email">이메일</label>
+        <input id="email" class="input" type="email" bind:value={userInfo.email} placeholder="이메일을 입력하세요" />
       </div>
     </div>
-    
-    <!-- 버튼들 -->
-    <div class="mt-6 flex gap-3 justify-end">
-      <Button 
-        color="purple" 
-        on:click={openPasswordModal}
-        class="px-6 py-2"
-      >
-        <LockSolid class="w-4 h-4 mr-2" />
-        비밀번호 변경
-      </Button>
-      
-      <Button 
-        color="blue" 
-        on:click={updateProfile}
-        class="px-6 py-2"
-      >
-        <UserSolid class="w-4 h-4 mr-2" />
-        정보 저장
-      </Button>
-    </div>
-    </div>
-    </Card>
   </div>
-</div>
 </div>
 
 <!-- 비밀번호 변경 모달 -->
-<Modal title="비밀번호 변경" bind:open={showPasswordModal} size="sm">
-  <div class="space-y-4">
-    <div>
-      <Label for="modalCurrentPassword" class="mb-2">현재 비밀번호</Label>
-      <Input
-        id="modalCurrentPassword"
-        type="password"
-        bind:value={passwordData.currentPassword}
-        placeholder="현재 비밀번호를 입력하세요"
-      />
+<Dialog title="비밀번호 변경" open={showPasswordModal} width="420px" on:close={closePasswordModal}>
+  <div class="stack">
+    <div class="field">
+      <label for="modalCurrentPassword">현재 비밀번호</label>
+      <input id="modalCurrentPassword" class="input" type="password" autocomplete="current-password"
+        bind:value={passwordData.currentPassword} placeholder="현재 비밀번호를 입력하세요" />
     </div>
-
-    <div>
-      <Label for="modalNewPassword" class="mb-2">새 비밀번호</Label>
-      <Input
-        id="modalNewPassword"
-        type="password"
-        bind:value={passwordData.newPassword}
-        placeholder="새 비밀번호를 입력하세요"
-      />
-    </div>
-
-    <div>
-      <Label for="modalConfirmPassword" class="mb-2">새 비밀번호 확인</Label>
-      <Input
-        id="modalConfirmPassword"
-        type="password"
-        bind:value={passwordData.confirmPassword}
-        placeholder="새 비밀번호를 다시 입력하세요"
-      />
+    <PasswordMeter id="modalNewPassword" label="새 비밀번호" bind:value={passwordData.newPassword} placeholder="새 비밀번호를 입력하세요" />
+    <div class="field">
+      <label for="modalConfirmPassword">새 비밀번호 확인</label>
+      <input id="modalConfirmPassword" class="input" type="password" autocomplete="new-password"
+        class:bad={passwordData.confirmPassword && passwordData.confirmPassword !== passwordData.newPassword}
+        bind:value={passwordData.confirmPassword} placeholder="새 비밀번호를 다시 입력하세요" />
     </div>
   </div>
-
   <svelte:fragment slot="footer">
-    <Button color="alternative" on:click={closePasswordModal}>
-      취소
-    </Button>
-    <Button color="blue" on:click={updatePassword}>
-      비밀번호 변경
-    </Button>
+    <button class="btn btn-outline" on:click={closePasswordModal}>취소</button>
+    <button class="btn btn-dark" on:click={updatePassword}>비밀번호 변경</button>
   </svelte:fragment>
-</Modal>
+</Dialog>
 
 <!-- 프로필 사진 변경 모달 -->
-<Modal title="프로필 사진 변경" bind:open={showAvatarModal} size="sm">
-  <div class="space-y-4">
-    <!-- 현재 프로필 사진 또는 미리보기 -->
-    <div class="flex justify-center">
-      <Avatar src={previewUrl || userInfo.avatar} size="xl" class="ring-4 ring-blue-500" />
+<Dialog title="프로필 사진 변경" open={showAvatarModal} width="400px" on:close={closeAvatarModal}>
+  <div class="stack">
+    <div class="av av-lg">
+      {#if previewUrl || userInfo.avatar}<img src={previewUrl || userInfo.avatar} alt="미리보기" />{:else}{initial}{/if}
     </div>
-
-    <!-- 파일 선택 -->
-    <div>
-      <Label for="avatar-upload" class="mb-2">이미지 파일 선택</Label>
-      <input
-        id="avatar-upload"
-        type="file"
-        accept="image/*"
-        on:change={handleFileChange}
-        class="block w-full text-sm text-gray-900 border border-gray-300 rounded-lg cursor-pointer bg-gray-50 dark:text-gray-400 focus:outline-none dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400"
-      />
-      <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-        PNG, JPG, GIF (최대 5MB)
-      </p>
+    <div class="field">
+      <label for="avatar-upload">이미지 파일 선택</label>
+      <input id="avatar-upload" class="file" type="file" accept="image/*" on:change={handleFileChange} />
+      <span class="hint">PNG, JPG, GIF (최대 5MB)</span>
     </div>
-
     {#if previewUrl}
-      <div class="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
-        <p class="text-sm text-blue-700 dark:text-blue-400">
-          ✓ 이미지가 선택되었습니다. '저장' 버튼을 눌러 변경을 완료하세요.
-        </p>
-      </div>
+      <p class="picked"><Check size={14} />이미지를 선택했어요. 저장을 눌러 변경을 완료하세요.</p>
     {/if}
   </div>
-
   <svelte:fragment slot="footer">
-    <Button color="alternative" on:click={closeAvatarModal}>
-      취소
-    </Button>
-    <Button color="blue" on:click={uploadAvatar} disabled={!previewUrl}>
-      저장
-    </Button>
+    <button class="btn btn-outline" on:click={closeAvatarModal}>취소</button>
+    <button class="btn btn-dark" on:click={uploadAvatar} disabled={!previewUrl}>저장</button>
   </svelte:fragment>
-</Modal>
+</Dialog>
+
+<style>
+  .page { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+  .wrap { max-width: 760px; }
+  .form-row { display: grid; grid-template-columns: 160px minmax(0, 400px); gap: 16px; align-items: center; padding: 14px 0; border-top: 1px solid var(--border); }
+  .form-row > label, .form-row > .lab { font-size: 13px; font-weight: 600; }
+  .av-line { display: flex; align-items: center; gap: 12px; }
+  .av { display: grid; place-items: center; width: 48px; height: 48px; flex-shrink: 0; border-radius: 6px; overflow: hidden; background: var(--bg-muted); box-shadow: inset 0 0 0 1px var(--border); font-size: 18px; font-weight: 600; color: var(--text-2); }
+  .av img { width: 100%; height: 100%; object-fit: cover; }
+  .av-lg { width: 88px; height: 88px; font-size: 32px; margin: 0 auto; }
+  .stack { display: flex; flex-direction: column; gap: 14px; }
+  .hint { font-size: 12px; color: var(--text-3); }
+  .file { font-size: 13px; color: var(--text-2); }
+  .file::file-selector-button { height: 28px; margin-right: 10px; padding: 0 10px; border: 0; border-radius: var(--radius); background: var(--bg-muted); box-shadow: inset 0 0 0 1px var(--border-strong); font: inherit; font-size: 12px; color: var(--text); cursor: pointer; }
+  .picked { display: flex; align-items: center; gap: 6px; margin: 0; padding: 8px 10px; border-radius: var(--radius); background: var(--green-soft); font-size: 12px; color: var(--green); }
+  .input.bad { border-color: var(--red); }
+  @media (max-width: 640px) { .form-row { grid-template-columns: 1fr; gap: 6px; } }
+</style>

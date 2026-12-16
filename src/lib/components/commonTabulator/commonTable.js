@@ -6,6 +6,8 @@
 import { SingleTon } from './singleTon.js';
 import { TabulatorFull as Tabulator } from 'tabulator-tables';
 import axios from 'axios';
+import { toast } from '../../ui/toast.js';
+import { icon, ensureUiStyles } from './ui.js';
 
 // axios 인터셉터 설정 - 모든 요청에 JWT 토큰 추가
 axios.interceptors.request.use(
@@ -36,7 +38,7 @@ axios.interceptors.response.use(
       sessionStorage.removeItem('user');
 
       // 사용자에게 메시지 표시
-      alert('토큰이 만료되어 자동 로그아웃 되었습니다. 다시 로그인 해주세요.');
+      toast('토큰이 만료되어 자동 로그아웃 되었습니다. 다시 로그인 해주세요.', 'error');
 
       // 로그인 페이지로 리다이렉트
       window.location.href = '/login';
@@ -53,11 +55,11 @@ function uniqid() {
 
 // 알림 함수들 (Svelte 환경에 맞게 수정)
 function kuls_alert(message) {
-  alert(message);
+  toast(message, 'error');
 }
 
 function kuls_success(message) {
-  alert(message);
+  toast(message, 'ok');
 }
 
 function kuls_confirm(title, message, callback) {
@@ -111,8 +113,8 @@ const daou = {
   
   applyValidationError: (cell, message) => {
     const cellElement = cell.getElement();
-    cellElement.style.backgroundColor = '#ffebee';
-    cellElement.style.border = '1px solid #f44336';
+    cellElement.style.backgroundColor = 'var(--red-soft)';
+    cellElement.style.border = '1px solid var(--red)';
     cellElement.title = message;
   },
   
@@ -132,7 +134,7 @@ const daou = {
 // tb_common_functions 대체
 const tb_common_functions = {
   formatterTrashIcon: (cell) => {
-    return '<i class="fa fa-trash" style="color: red; cursor: pointer;"></i>';
+    return `<span class="icon-btn" style="color: var(--red); cursor: pointer;">${icon('trash')}</span>`;
   }
 };
 
@@ -469,12 +471,8 @@ export class CommonTable{
       // paginationCounter: "rows",
       
       // 정렬 아이콘 개선
-      headerSortElement: `
-        <div class="flex flex-col ml-1">
-          <div class="w-0 h-0 border-l-[3px] border-r-[3px] border-b-[4px] border-transparent border-b-gray-400 dark:border-b-gray-500 -mb-0.5"></div>
-          <div class="w-0 h-0 border-l-[3px] border-r-[3px] border-t-[4px] border-transparent border-t-gray-400 dark:border-t-gray-500"></div>
-        </div>
-      `,
+      // 정렬 화살표 하나. 방향·색은 app.css가 aria-sort로 정한다
+      headerSortElement: '<svg class="ck-sort" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M6 9.5V2.5M3 5.5l3-3 3 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
       rowFormatter: function (row) {
 
         // 행 값에 따른 row 클래스 추가
@@ -504,11 +502,7 @@ export class CommonTable{
         if( row._row.data.RS_CODE === false){
           console.log('Adding row-er class');
           element.classList.add('row-er');
-          // 직접 인라인 스타일 적용 (다크모드 확인)
-          const isDarkMode = document.documentElement.classList.contains('dark');
-          element.style.backgroundColor = isDarkMode
-            ? 'rgba(127, 29, 29, 0.3)'  // dark: red-900/30
-            : 'rgb(254, 242, 242)';      // light: red-50
+          element.style.backgroundColor = 'var(--red-soft)';
         }
       },
       ...this._cTbSetting,
@@ -1141,64 +1135,18 @@ export class CommonTable{
       return;
     }
 
-    // 스타일 추가 (한 번만)
-    if (!document.getElementById('tabulator-loading-styles')) {
-      const style = document.createElement('style');
-      style.id = 'tabulator-loading-styles';
-      style.textContent = `
-        .tabulator-loading-overlay {
-          position: absolute;
-          top: 0;
-          left: 0;
-          right: 0;
-          bottom: 0;
-          background: rgba(255, 255, 255, 0.95);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          z-index: 1000;
-          backdrop-filter: blur(3px);
-          border-radius: 0.5rem;
-        }
-        .dark .tabulator-loading-overlay {
-          background: rgba(31, 41, 55, 0.95);
-        }
-        .loading-spinner-container {
-          text-align: center;
-          padding: 2rem;
-        }
-        .loading-spinner {
-          margin: 0 auto 1rem;
-          display: flex;
-          justify-content: center;
-        }
-        .loading-text {
-          font-size: 0.875rem;
-          font-weight: 500;
-          color: #4B5563;
-          margin-top: 0.5rem;
-        }
-        .dark .loading-text {
-          color: #D1D5DB;
-        }
-      `;
-      document.head.appendChild(style);
-    }
+    ensureUiStyles();
 
     // 오버레이 HTML 생성
     const overlay = document.createElement('div');
     overlay.className = 'tabulator-loading-overlay';
     overlay.innerHTML = `
-      <div class="loading-spinner-container">
-        <div class="loading-spinner">
-          <svg class="animate-spin h-12 w-12 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-          </svg>
-        </div>
-        <p class="loading-text">데이터를 불러오는 중...</p>
+      <div class="ck-loading-msg">
+        ${icon('loader', 24, 'ck-spin')}
+        <span>데이터를 불러오는 중...</span>
       </div>
     `;
+
 
     // 테이블의 부모 요소에 오버레이 추가
     const tableParent = tableElement.parentElement || tableElement;
@@ -1414,23 +1362,15 @@ export class CommonTable{
    * @private
    */
   showValidationErrors(validationResult) {
-    let errorMsg = '<strong>다음 항목들을 확인해주세요:</strong><br/><br/>';
+    // 토스트는 텍스트로 표시되므로 HTML 대신 줄바꿈 텍스트로 구성
     let errorCount = 0;
-    
-    validationResult.errors.forEach((err) => {
+    const lines = validationResult.errors.map((err) => {
       const rowNumber = err.rowIndex !== undefined ? err.rowIndex + 1 : 1;
       errorCount += err.errors.length;
-      
-      errorMsg += `<strong>${rowNumber}번째 행:</strong><br/>`;
-      err.errors.forEach(e => {
-        errorMsg += `&nbsp;&nbsp;• ${e.message}<br/>`;
-      });
-      errorMsg += '<br/>';
+      return `${rowNumber}행: ${err.errors.map(e => e.message).join(', ')}`;
     });
-    
-    errorMsg = `<strong>총 ${errorCount}개의 입력 오류가 발견되었습니다.</strong><br/><br/>${errorMsg}`;
-    errorMsg += '<span style="color: #666;">모든 필수 항목을 올바르게 입력한 후 다시 저장해주세요.</span>';
-    
+    const errorMsg = `입력 오류 ${errorCount}건을 확인해주세요.\n${lines.join('\n')}`;
+
     kuls_alert(errorMsg);
   }
 

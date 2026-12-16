@@ -1,5 +1,5 @@
 <script>
-  import { Label, Select } from 'flowbite-svelte';
+  import Select from '$lib/ui/Select.svelte';
 
   // Props
   export let id = '';
@@ -14,31 +14,9 @@
 
   // Events
   export let onChange = () => {};
-
-  function handleChange(event) {
-    value = event.target.value;
-    onChange(event);
-  }
-
-  // Select 옵션 형식으로 변환
-  $: selectOptions = options.map(opt => ({
-    value: opt.value,
-    name: opt.label
-  }));
 </script>
 
-<div class={class_name}>
-  {#if label}
-    <Label for={id} class="mb-2">{label}</Label>
-  {/if}
-  <Select
-    {id}
-    {value}
-    {required}
-    {disabled}
-    data-filter={dataFilter}
-    data-name={dataName}
-    items={selectOptions}
-    on:change={handleChange}
-  />
+<div class="field {class_name}">
+  {#if label}<label class="field-label" for={id}>{label}</label>{/if}
+  <Select {id} bind:value {options} {required} {disabled} {dataFilter} {dataName} {onChange} />
 </div>

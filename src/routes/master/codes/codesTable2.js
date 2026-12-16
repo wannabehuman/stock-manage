@@ -1,4 +1,5 @@
 import { CommonTable } from '../../../lib/components/commonTabulator/commonTable.js';
+import { trashCell } from '../../../lib/components/commonTabulator/ui.js';
 
 // 코드 상세(소분류) 테이블 클래스 (CommonTable 상속)
 export class CodesTable2 extends CommonTable {
@@ -26,7 +27,7 @@ export class CodesTable2 extends CommonTable {
       // { field: "sort_order", title: "순서", width: 70, editor: "number", hozAlign: "right" },
       { field: "Del_Check", title: "삭제", frozen: true, width: 60,
         formatter: (cell) => {
-          return '🗑️';
+          return trashCell();
         }
       },
     ];

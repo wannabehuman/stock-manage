@@ -4,6 +4,8 @@
  */
 
 import { CommonTable } from './commonTable.js';
+import { icon, closeBtn, ensureUiStyles } from './ui.js';
+import { toast } from '../../ui/toast.js';
 
 export class TabulatorModal extends CommonTable {
   constructor(options = {}) {
@@ -20,8 +22,8 @@ export class TabulatorModal extends CommonTable {
     // 버튼 설정
     this.showAddButton = options.showAddButton !== false;
     this.showSaveButton = options.showSaveButton !== false;
-    this.addButtonText = options.addButtonText || '+ 행 추가';
-    this.saveButtonText = options.saveButtonText || '💾 저장';
+    this.addButtonText = options.addButtonText || '행 추가';
+    this.saveButtonText = options.saveButtonText || '저장';
 
     // 콜백 함수
     this.onAddRow = options.onAddRow || null;
@@ -57,7 +59,7 @@ export class TabulatorModal extends CommonTable {
     // 저장 성공 시 콜백 오버라이드 (모달을 닫지 않고 데이터만 리프레시)
     this.putSuccess = () => {
       this._single.resetData('saveData');
-      alert('저장되었습니다.');
+      toast('저장되었습니다.', 'ok');
       // 모달은 닫지 않고 데이터 리프레시 (필요시 getMainList 호출)
       if (options.refreshOnSave !== false) {
         this.getMainList();
@@ -96,30 +98,22 @@ export class TabulatorModal extends CommonTable {
    */
   _createModalHTML() {
     return `
-      <div id="${this.modalId}" class="fixed inset-0 z-50 flex items-center justify-center" style="background-color: rgba(0,0,0,0.5);">
-        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl" style="width: ${this.width}; max-width: 95vw; max-height: 90vh; display: flex; flex-direction: column;">
-          <div class="p-6 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
-            <div class="flex justify-between items-center">
-              <div>
-                <h3 class="text-xl font-semibold text-gray-900 dark:text-white">${this.title}</h3>
-                ${this.subtitle ? `<p class="mt-1 text-sm text-gray-600 dark:text-gray-400">${this.subtitle}</p>` : ''}
-              </div>
-              <button id="${this.modalId}_close" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                </svg>
-              </button>
+      <div id="${this.modalId}" class="ck-overlay">
+        <div class="ck-modal" style="width: ${this.width};" role="dialog" aria-modal="true">
+          <div class="ck-modal-head">
+            <div>
+              <h3>${this.title}</h3>
+              ${this.subtitle ? `<p>${this.subtitle}</p>` : ''}
             </div>
+            ${closeBtn(`${this.modalId}_close`)}
           </div>
 
-          <div class="flex-1 overflow-auto p-6" style="min-height: 0;">
-            <div class="mb-4 flex justify-between items-center">
-              <p class="text-sm text-gray-600 dark:text-gray-400">
-                ✏️ 행을 추가하고 정보를 입력한 후 저장 버튼을 클릭하세요.
-              </p>
-              <div class="flex gap-2">
-                ${this.showAddButton ? `<button id="${this.modalId}_addRow" class="px-4 py-2 bg-green-500 text-white rounded hover:bg-green-600">${this.addButtonText}</button>` : ''}
-                ${this.showSaveButton ? `<button id="${this.modalId}_save" class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">${this.saveButtonText}</button>` : ''}
+          <div class="ck-modal-body">
+            <div class="ck-toolbar">
+              <p class="ck-hint">${icon('pencil', 13)}행을 추가하고 정보를 입력한 후 저장 버튼을 클릭하세요.</p>
+              <div class="toolbar">
+                ${this.showAddButton ? `<button id="${this.modalId}_addRow" type="button" class="btn btn-sm btn-outline">${icon('plus')}${this.addButtonText}</button>` : ''}
+                ${this.showSaveButton ? `<button id="${this.modalId}_save" type="button" class="btn btn-sm btn-dark">${icon('save')}${this.saveButtonText}</button>` : ''}
               </div>
             </div>
             <div id="${this.modalId}_table"></div>
@@ -139,6 +133,7 @@ export class TabulatorModal extends CommonTable {
     }
 
     // 모달 HTML 추가
+    ensureUiStyles();
     document.body.insertAdjacentHTML('beforeend', this._createModalHTML());
     this.modal = document.getElementById(this.modalId);
 

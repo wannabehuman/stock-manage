@@ -1,6 +1,6 @@
 <script>
-  import { Card, Breadcrumb, BreadcrumbItem, Button } from 'flowbite-svelte';
-  import { HomeSolid, MailBoxSolid, ChartPieSolid } from 'flowbite-svelte-icons';
+  import PageHeader from '$lib/ui/PageHeader.svelte';
+  import { Boxes, Save, Plus, Download, RefreshCw, Lightbulb } from '@lucide/svelte';
   import { onMount, onDestroy } from 'svelte';
   import { StockStatusTable } from './stockStatusTable.js';
   import { SearchForm, ItemCdInput, ItemNmInput, ItemGrpInput } from '../../../lib/components/forms';
@@ -43,31 +43,8 @@
   <title>재고현황 - 재고관리시스템</title>
 </svelte:head>
 
-<div class="h-[calc(100vh-2rem)] flex flex-col overflow-hidden">
-<!-- Breadcrumb -->
-<div class="mb-4 flex-shrink-0">
-  <Breadcrumb class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg w-full">
-    <BreadcrumbItem href="/" home class="whitespace-nowrap">
-      <div class="flex items-center">
-        <!-- <HomeSolid class="w-4 h-4 mr-2 flex-shrink-0" /> -->
-        홈
-      </div>
-    </BreadcrumbItem>
-    <BreadcrumbItem href="/inbound" class="whitespace-nowrap">
-      <div class="flex items-center">
-        <MailBoxSolid class="w-4 h-4 mr-2 flex-shrink-0" />
-        입고관리
-      </div>
-    </BreadcrumbItem>
-    <BreadcrumbItem class="whitespace-nowrap">
-      <div class="flex items-center">
-        <ChartPieSolid class="w-4 h-4 mr-2 flex-shrink-0" />
-        재고현황
-      </div>
-    </BreadcrumbItem>
-  </Breadcrumb>
-</div>
-
+<PageHeader icon={Boxes} title="재고현황" crumbs={['입고']} />
+<div class="page-body">
 <!-- 검색 필터 -->
 <div class="flex-shrink-0">
 <SearchForm
@@ -91,24 +68,24 @@
   />
 
   <svelte:fragment slot="buttons">
-    <Button color="green" on:click={() => stockStatusTable?.exportToExcel()}>
-      📥
+    <button type="button" class="btn btn-outline" on:click={() => stockStatusTable?.exportToExcel()}>
+      <Download size={14} />
       엑셀 다운로드
-    </Button>
+    </button>
   </svelte:fragment>
 </SearchForm>
 </div>
 
 <!-- 재고현황 테이블 -->
-<Card class="p-3 w-full max-w-full overflow-hidden flex-1 flex flex-col">
-  <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-3 flex-shrink-0">
+<div class="card table-card">
+  <div class="card-head">
     <div>
-      <h2 class="text-lg font-semibold text-gray-900 dark:text-white flex-shrink-0">재고현황</h2>
-      <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-        💡 이력 컬럼의 📋 아이콘을 클릭하면 해당 품목의 입출고 이력을 확인할 수 있습니다.
+      <h2>재고현황</h2>
+      <p>
+        <Lightbulb size={12} /> 이력 컬럼의 기록 아이콘을 클릭하면 해당 품목의 입출고 이력을 확인할 수 있습니다.
       </p>
     </div>
   </div>
   <div id="stockStatusTable" class="w-full flex-1 min-h-0"></div>
-</Card>
+</div>
 </div>

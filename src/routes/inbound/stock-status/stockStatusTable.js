@@ -1,4 +1,5 @@
 import { CommonTable } from '../../../lib/components/commonTabulator/commonTable.js';
+import { icon, closeBtn, loadingHTML, ensureUiStyles } from '../../../lib/components/commonTabulator/ui.js';
 import { createCodeFormatter, fetchCodeData } from '../../../lib/components/commonTabulator/codeEditor.js';
 import { TabulatorModal } from '../../../lib/components/commonTabulator/TabulatorModal.js';
 
@@ -22,7 +23,8 @@ export class StockStatusTable extends CommonTable {
         formatter: (cell) => {
           const value = cell.getValue();
           const element = cell.getElement();
-          element.style.backgroundColor = "#FFE5CC";
+          element.style.backgroundColor = "var(--bg-sub)";
+          element.style.fontWeight = "600";
           return value ? Number(value).toLocaleString() : '0';
         }
       },
@@ -53,7 +55,7 @@ export class StockStatusTable extends CommonTable {
 
       { field: "history", title: "이력", width: 80, hozAlign: "center", headerSort: false,
         formatter: (cell) => {
-          return '<button class="stock-history-btn px-2 py-1 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300" title="입출고 이력 보기">📋</button>';
+          return `<button type="button" class="stock-history-btn icon-btn" style="width: 24px; height: 24px;" title="입출고 이력 보기">${icon('clipboard')}</button>`;
         },
         cellClick: (e, cell) => {
           const rowData = cell.getRow().getData();
@@ -63,7 +65,7 @@ export class StockStatusTable extends CommonTable {
 
       { field: "inbound_action", title: "입고", width: 80, hozAlign: "center", headerSort: false,
         formatter: (cell) => {
-          return '<button class="inbound-btn px-2 py-1 bg-blue-500 text-white rounded hover:bg-blue-600" title="입고하기">입고</button>';
+          return '<button type="button" class="inbound-btn btn btn-sm btn-outline" style="height: 24px;" title="입고하기">입고</button>';
         },
         cellClick: (e, cell) => {
           const rowData = cell.getRow().getData();
@@ -73,7 +75,7 @@ export class StockStatusTable extends CommonTable {
 
       { field: "outbound_action", title: "출고", width: 80, hozAlign: "center", headerSort: false,
         formatter: (cell) => {
-          return '<button class="outbound-btn px-2 py-1 bg-orange-500 text-white rounded hover:bg-orange-600" title="출고하기">출고</button>';
+          return '<button type="button" class="outbound-btn btn btn-sm btn-outline" style="height: 24px;" title="출고하기">출고</button>';
         },
         cellClick: (e, cell) => {
           const rowData = cell.getRow().getData();
@@ -139,39 +141,31 @@ export class StockStatusTable extends CommonTable {
 
     // 모달 HTML 생성
     const modalHTML = `
-      <div id="searchItemModal" class="fixed inset-0 z-50 overflow-y-auto" style="background-color: rgba(0,0,0,0.5);">
-        <div class="flex items-center justify-center min-h-screen p-4">
-          <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-4xl">
-            <div class="p-6">
-              <div class="flex justify-between items-center mb-4">
-                <h3 class="text-xl font-semibold text-gray-900 dark:text-white">품목 검색</h3>
-                <button id="closeSearchModal" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
-                  <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                  </svg>
-                </button>
-              </div>
-              <div class="mb-4">
+      <div id="searchItemModal" class="ck-overlay">
+        <div class="ck-modal" style="width: 896px;" role="dialog" aria-modal="true">
+          <div class="ck-modal-head">
+            <h3>품목 검색</h3>
+            ${closeBtn('closeSearchModal')}
+          </div>
+          <div class="ck-modal-body">
+              <div class="mb-3">
                 <input
                   type="text"
                   id="searchItemNameFilter"
                   placeholder="품명으로 검색..."
-                  class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  class="input"
                 />
               </div>
-              <div id="searchItemTableContainer" style="height: 400px; overflow: auto;">
-                <div class="text-center py-4">
-                  <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 dark:border-white"></div>
-                  <p class="mt-2 text-gray-600 dark:text-gray-400">품목 목록을 불러오는 중...</p>
-                </div>
+              <div id="searchItemTableContainer" class="ck-list-wrap" style="height: 400px;">
+                ${loadingHTML('품목 목록을 불러오는 중...')}
               </div>
-            </div>
           </div>
         </div>
       </div>
     `;
 
     // 모달을 DOM에 추가
+    ensureUiStyles();
     document.body.insertAdjacentHTML('beforeend', modalHTML);
 
     // 닫기 버튼 이벤트
@@ -224,14 +218,14 @@ export class StockStatusTable extends CommonTable {
       // 테이블 렌더링 함수
       const renderTable = (filteredItems) => {
         let tableHTML = `
-          <table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
-            <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400 sticky top-0">
+          <table class="ck-list">
+            <thead>
               <tr>
-                <th class="px-4 py-3">품목코드</th>
-                <th class="px-4 py-3">품목명</th>
-                <th class="px-4 py-3">카테고리</th>
-                <th class="px-4 py-3">단위</th>
-                <th class="px-4 py-3">선택</th>
+                <th>품목코드</th>
+                <th>품목명</th>
+                <th>카테고리</th>
+                <th>단위</th>
+                <th>선택</th>
               </tr>
             </thead>
             <tbody>
@@ -239,15 +233,15 @@ export class StockStatusTable extends CommonTable {
 
         filteredItems.forEach(item => {
           tableHTML += `
-            <tr class="item-row bg-white border-b dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 cursor-pointer"
+            <tr class="item-row"
                 data-code="${item.code}"
                 data-name="${item.name}">
-              <td class="px-4 py-3">${item.code || ''}</td>
-              <td class="px-4 py-3">${item.name || ''}</td>
-              <td class="px-4 py-3">${item.category || ''}</td>
-              <td class="px-4 py-3">${item.unit || ''}</td>
-              <td class="px-4 py-3">
-                <button class="select-search-item px-3 py-1 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700"
+              <td>${item.code || ''}</td>
+              <td>${item.name || ''}</td>
+              <td>${item.category || ''}</td>
+              <td>${item.unit || ''}</td>
+              <td>
+                <button type="button" class="select-search-item btn btn-sm btn-outline"
                         data-code="${item.code}"
                         data-name="${item.name}">
                   선택
@@ -306,7 +300,7 @@ export class StockStatusTable extends CommonTable {
     } catch (error) {
       console.error('품목 목록 조회 실패:', error);
       document.getElementById('searchItemTableContainer').innerHTML = `
-        <div class="text-center py-4 text-red-600 dark:text-red-400">
+        <div class="ck-error-msg">
           품목 목록을 불러오는데 실패했습니다.
         </div>
       `;
@@ -328,30 +322,19 @@ export class StockStatusTable extends CommonTable {
 
     // 모달 HTML 생성 (고정 크기: 1200px x 700px)
     const modalHTML = `
-      <div id="stockHistoryModal" class="fixed inset-0 z-50 flex items-center justify-center" style="background-color: rgba(0,0,0,0.5);">
-        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl" style="width: 1200px; height: 700px; max-width: 95vw; max-height: 90vh; display: flex; flex-direction: column;">
-          <div class="p-6 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
-            <div class="flex justify-between items-center">
-              <div>
-                <h3 class="text-xl font-semibold text-gray-900 dark:text-white">재고 입출고 이력 (전체)</h3>
-                <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-                  품목코드: ${stockCode} | 품목명: ${stockName}
-                </p>
-              </div>
-              <button id="closeStockHistoryModal" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                </svg>
-              </button>
+      <div id="stockHistoryModal" class="ck-overlay">
+        <div class="ck-modal" style="width: 1200px; height: 700px;" role="dialog" aria-modal="true">
+          <div class="ck-modal-head">
+            <div>
+              <h3>재고 입출고 이력 (전체)</h3>
+              <p>품목코드 <span class="mono">${stockCode}</span> · 품목명 ${stockName}</p>
             </div>
+            ${closeBtn('closeStockHistoryModal')}
           </div>
 
-          <div class="flex-1 overflow-auto p-6" style="min-height: 0;">
+          <div class="ck-modal-body">
             <div id="stockHistoryTableContainer">
-              <div class="text-center py-8">
-                <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 dark:border-white"></div>
-                <p class="mt-2 text-gray-600 dark:text-gray-400">이력을 불러오는 중...</p>
-              </div>
+              ${loadingHTML('이력을 불러오는 중...')}
             </div>
           </div>
         </div>
@@ -359,6 +342,7 @@ export class StockStatusTable extends CommonTable {
     `;
 
     // 모달을 DOM에 추가
+    ensureUiStyles();
     document.body.insertAdjacentHTML('beforeend', modalHTML);
 
     // 닫기 버튼 이벤트
@@ -410,20 +394,20 @@ export class StockStatusTable extends CommonTable {
 
       // 테이블 HTML 생성
       let tableHTML = `
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
-            <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400 sticky top-0">
+        <div class="ck-list-wrap">
+          <table class="ck-list">
+            <thead>
               <tr>
-                <th class="px-4 py-3">구분</th>
-                <th class="px-4 py-3">입고번호</th>
-                <th class="px-4 py-3">일자</th>
-                <th class="px-4 py-3">조제일자</th>
-                <th class="px-4 py-3">수량</th>
-                <th class="px-4 py-3">단위</th>
-                <th class="px-4 py-3">유통기한</th>
-                <th class="px-4 py-3">등록자</th>
-                <th class="px-4 py-3">수정자</th>
-                <th class="px-4 py-3">비고</th>
+                <th>구분</th>
+                <th>입고번호</th>
+                <th>일자</th>
+                <th>조제일자</th>
+                <th>수량</th>
+                <th>단위</th>
+                <th>유통기한</th>
+                <th>등록자</th>
+                <th>수정자</th>
+                <th>비고</th>
               </tr>
             </thead>
             <tbody>
@@ -432,7 +416,7 @@ export class StockStatusTable extends CommonTable {
       if (history.length === 0) {
         tableHTML += `
           <tr>
-            <td colspan="10" class="px-4 py-8 text-center text-gray-500">
+            <td colspan="10" style="padding: 32px 10px; text-align: center; color: var(--text-3); cursor: default;">
               입출고 이력이 없습니다.
             </td>
           </tr>
@@ -442,9 +426,7 @@ export class StockStatusTable extends CommonTable {
           // 백엔드 응답: io_type = 'IN' (입고) 또는 'OUT' (출고)
           const isInbound = item.io_type === 'IN';
           const typeText = isInbound ? '입고' : '출고';
-          const typeClass = isInbound
-            ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300'
-            : 'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-300';
+          const typeClass = isInbound ? 'badge-blue' : 'badge-accent';
 
           // 날짜: io_date 우선, 없으면 inbound_date 사용
           const date = item.io_date
@@ -460,26 +442,24 @@ export class StockStatusTable extends CommonTable {
             : '';
 
           const quantity = Number(item.quantity) || 0;
-          const quantityClass = isInbound ? 'text-blue-600 dark:text-blue-400' : 'text-orange-600 dark:text-orange-400';
+          const quantityColor = isInbound ? 'var(--blue)' : 'var(--accent)';
 
           tableHTML += `
-            <tr class="bg-white border-b dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600">
-              <td class="px-4 py-3">
-                <span class="px-2 py-1 text-xs font-medium rounded ${typeClass}">
-                  ${typeText}
-                </span>
+            <tr>
+              <td>
+                <span class="badge ${typeClass}">${typeText}</span>
               </td>
-              <td class="px-4 py-3">${item.inbound_no || '-'}</td>
-              <td class="px-4 py-3">${date}</td>
-              <td class="px-4 py-3">${prepDate || '-'}</td>
-              <td class="px-4 py-3 text-right font-semibold ${quantityClass}">
+              <td>${item.inbound_no || '-'}</td>
+              <td>${date}</td>
+              <td>${prepDate || '-'}</td>
+              <td class="num" style="text-align: right; font-weight: 600; color: ${quantityColor};">
                 ${isInbound ? '+' : '-'}${quantity.toLocaleString()}
               </td>
-              <td class="px-4 py-3">${unitMap[item.unit] || item.unit || ''}</td>
-              <td class="px-4 py-3">${expiryDate || '-'}</td>
-              <td class="px-4 py-3">${item.created_by_name || '-'}</td>
-              <td class="px-4 py-3">${item.updated_by_name || '-'}</td>
-              <td class="px-4 py-3">${item.remark || '-'}</td>
+              <td>${unitMap[item.unit] || item.unit || ''}</td>
+              <td>${expiryDate || '-'}</td>
+              <td>${item.created_by_name || '-'}</td>
+              <td>${item.updated_by_name || '-'}</td>
+              <td>${item.remark || '-'}</td>
             </tr>
           `;
         });
@@ -493,24 +473,15 @@ export class StockStatusTable extends CommonTable {
     } catch (error) {
       console.error('재고 이력 조회 실패:', error);
       document.getElementById('stockHistoryTableContainer').innerHTML = `
-        <div class="text-center py-8">
-          <div class="text-red-600 dark:text-red-400 mb-4">
-            <svg class="w-16 h-16 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-            </svg>
-            <p class="font-semibold">재고 이력을 불러오는데 실패했습니다.</p>
-          </div>
-          <div class="text-sm text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-gray-700 p-4 rounded">
-            <p class="mb-2"><strong>에러 내용:</strong></p>
-            <p class="text-left font-mono text-xs">${error.message}</p>
-            <p class="mt-4 text-yellow-600 dark:text-yellow-400">
-              ⚠️ 백엔드 API가 아직 구현되지 않았을 수 있습니다.
-            </p>
-            <p class="mt-2 text-left">
-              <strong>필요한 API:</strong><br/>
-              <code class="bg-white dark:bg-gray-800 px-2 py-1 rounded">GET /api/real-stock/history/${stockCode}</code>
-            </p>
-          </div>
+        <div class="ck-error-msg" style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
+          ${icon('alert', 24)}
+          <strong style="font-weight: 600;">재고 이력을 불러오는데 실패했습니다.</strong>
+        </div>
+        <div class="card card-pad" style="background: var(--bg-sub); font-size: 12px; color: var(--text-2);">
+          <p style="margin: 0 0 4px; font-weight: 600;">에러 내용</p>
+          <p class="mono" style="margin: 0;">${error.message}</p>
+          <p style="margin: 12px 0 0; color: var(--amber);">백엔드 API가 아직 구현되지 않았을 수 있습니다.</p>
+          <p style="margin: 8px 0 0;">필요한 API: <code class="mono">GET /api/real-stock/history/${stockCode}</code></p>
         </div>
       `;
     }
@@ -610,7 +581,7 @@ export class StockStatusTable extends CommonTable {
         width: 80,
         hozAlign: "center",
         headerSort: false,
-        formatter: () => '<button class="delete-row px-2 py-1 bg-red-500 text-white rounded hover:bg-red-600">삭제</button>',
+        formatter: () => '<button type="button" class="delete-row btn btn-sm btn-red" style="height: 24px;">삭제</button>',
         cellClick: (_e, cell) => {
           const rowData = cell.getRow().getData();
           if (rowData.ROW_STATUS !== 'I') {
@@ -644,8 +615,8 @@ export class StockStatusTable extends CommonTable {
       tableHeight: '500px',
       columns: this._getInboundModalColumns(),
       placeholder: "입고 데이터가 없습니다. '+ 행 추가' 버튼을 눌러 입고 데이터를 추가하세요.",
-      addButtonText: '+ 행 추가',
-      saveButtonText: '💾 저장',
+      addButtonText: '행 추가',
+      saveButtonText: '저장',
       ajaxUrl: '/api/inbound', // CommonTable이 사용할 API URL
       filterData: {
         ITEM_CD: stockCode,  // 백엔드 API 스펙에 맞춰 ITEM_CD 사용
@@ -865,7 +836,7 @@ export class StockStatusTable extends CommonTable {
       columns: this._getOutboundModalColumns(),
       placeholder: "출고 가능한 재고가 없습니다.",
       showAddButton: false, // 행 추가 버튼 숨김
-      saveButtonText: '💾 저장',
+      saveButtonText: '저장',
       autoLoad: false, // 자동 데이터 로드 비활성화
       onClose: () => {
         console.log('출고 모달 닫힘');

@@ -1,6 +1,6 @@
 <script>
-    import { Label, Select } from 'flowbite-svelte';
     import { onMount } from 'svelte';
+    import Select from '$lib/ui/Select.svelte';
 
     // Props
     export let id = 'itemGrpCode';
@@ -39,32 +39,10 @@
       }
     });
 
-    function handleChange(event) {
-      value = event.target.value;
-      onInput(event);
-      onChange(event);
-    }
+    $: options = [{ value: '', label: '전체' }, ...categories.map(c => ({ value: c.value, label: c.name }))];
   </script>
 
-  <div class={class_name}>
-    <Label for={id} class="mb-2">{label}</Label>
-    <Select
-      {id}
-      {value}
-      {required}
-      {disabled}
-      data-filter="true"
-      data-name="ITEM_GRP_CD"
-      on:change={handleChange}
-      class="{width}"
-    >
-      <option value="">전체</option>
-      {#if loading}
-        <option disabled>로딩 중...</option>
-      {:else}
-        {#each categories as category}
-          <option value={category.value}>{category.name}</option>
-        {/each}
-      {/if}
-    </Select>
-  </div>
+<div class="field {class_name}">
+  <label class="field-label" for={id}>{label}</label>
+  <Select {id} bind:value {options} {placeholder} {required} {disabled} {loading} {onInput} {onChange} width="160px" dataFilter="true" dataName="ITEM_GRP_CD" />
+</div>

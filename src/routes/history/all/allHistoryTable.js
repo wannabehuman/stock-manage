@@ -1,4 +1,5 @@
 import { CommonTable } from '../../../lib/components/commonTabulator/commonTable.js';
+import { icon, closeBtn, loadingHTML, ensureUiStyles } from '../../../lib/components/commonTabulator/ui.js';
 import { createCodeFormatter } from '../../../lib/components/commonTabulator/codeEditor.js';
 
 // 입출고내역 전체보기 테이블 클래스
@@ -25,9 +26,9 @@ export class AllHistoryTable extends CommonTable {
         formatter: (cell) => {
           const value = cell.getValue();
           if (value === 'IN') {
-            return '<span class="px-2 py-1 text-xs font-medium rounded bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300">입고</span>';
+            return '<span class="badge badge-blue">입고</span>';
           } else if (value === 'OUT') {
-            return '<span class="px-2 py-1 text-xs font-medium rounded bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-300">출고</span>';
+            return '<span class="badge badge-accent">출고</span>';
           }
           return value;
         }
@@ -72,8 +73,8 @@ export class AllHistoryTable extends CommonTable {
           const row = cell.getRow().getData();
           const quantity = Math.floor(Number(value)).toLocaleString();
           const isInbound = row.io_type === 'IN';
-          const color = isInbound ? 'text-blue-600 dark:text-blue-400' : 'text-orange-600 dark:text-orange-400';
-          return `<span class="font-semibold ${color}">${isInbound ? '+' : '-'}${quantity}</span>`;
+          const color = isInbound ? 'var(--blue)' : 'var(--accent)';
+          return `<span class="num" style="font-weight: 600; color: ${color};">${isInbound ? '+' : '-'}${quantity}</span>`;
         }
       },
       {
@@ -144,46 +145,38 @@ export class AllHistoryTable extends CommonTable {
 
     // 모달 HTML 생성
     const modalHTML = `
-      <div id="searchItemModal" class="fixed inset-0 z-50 overflow-y-auto" style="background-color: rgba(0,0,0,0.5);">
-        <div class="flex items-center justify-center min-h-screen p-4">
-          <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-4xl">
-            <div class="p-6">
-              <div class="flex justify-between items-center mb-4">
-                <h3 class="text-xl font-semibold text-gray-900 dark:text-white">품목 검색</h3>
-                <button id="closeSearchModal" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
-                  <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                  </svg>
-                </button>
-              </div>
-              <div class="mb-4 flex gap-2 justify-between items-center">
+      <div id="searchItemModal" class="ck-overlay">
+        <div class="ck-modal" style="width: 896px;" role="dialog" aria-modal="true">
+          <div class="ck-modal-head">
+            <h3>품목 검색</h3>
+            ${closeBtn('closeSearchModal')}
+          </div>
+          <div class="ck-modal-body">
+              <div class="ck-toolbar">
                 <input
                   type="text"
                   id="searchItemNameFilter"
                   placeholder="품명으로 검색..."
-                  class="w-64 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  class="input" style="width: 256px;"
                 />
                 <button
                   id="resetSearchFilter"
                   type="button"
-                  class="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 dark:bg-gray-600 dark:text-gray-200 dark:hover:bg-gray-500"
+                  class="btn btn-sm btn-outline"
                 >
                   초기화
                 </button>
               </div>
-              <div id="searchItemTableContainer" style="height: 400px; overflow: auto;">
-                <div class="text-center py-4">
-                  <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 dark:border-white"></div>
-                  <p class="mt-2 text-gray-600 dark:text-gray-400">품목 목록을 불러오는 중...</p>
-                </div>
+              <div id="searchItemTableContainer" class="ck-list-wrap" style="height: 400px;">
+                ${loadingHTML('품목 목록을 불러오는 중...')}
               </div>
-            </div>
           </div>
         </div>
       </div>
     `;
 
     // 모달을 DOM에 추가
+    ensureUiStyles();
     document.body.insertAdjacentHTML('beforeend', modalHTML);
 
     // 닫기 버튼 이벤트
@@ -221,14 +214,14 @@ export class AllHistoryTable extends CommonTable {
       // 테이블 렌더링 함수
       const renderTable = (filteredItems) => {
         let tableHTML = `
-          <table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
-            <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400 sticky top-0">
+          <table class="ck-list">
+            <thead>
               <tr>
-                <th class="px-4 py-3">품목코드</th>
-                <th class="px-4 py-3">품목명</th>
-                <th class="px-4 py-3">카테고리</th>
-                <th class="px-4 py-3">단위</th>
-                <th class="px-4 py-3">선택</th>
+                <th>품목코드</th>
+                <th>품목명</th>
+                <th>카테고리</th>
+                <th>단위</th>
+                <th>선택</th>
               </tr>
             </thead>
             <tbody>
@@ -236,15 +229,15 @@ export class AllHistoryTable extends CommonTable {
 
         filteredItems.forEach(item => {
           tableHTML += `
-            <tr class="bg-white border-b dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 cursor-pointer search-item-row"
+            <tr class="search-item-row"
                 data-code="${item.code}"
                 data-name="${item.name}">
-              <td class="px-4 py-3">${item.code || ''}</td>
-              <td class="px-4 py-3">${item.name || ''}</td>
-              <td class="px-4 py-3">${item.category || ''}</td>
-              <td class="px-4 py-3">${item.unit || ''}</td>
-              <td class="px-4 py-3">
-                <button class="select-search-item px-3 py-1 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700"
+              <td>${item.code || ''}</td>
+              <td>${item.name || ''}</td>
+              <td>${item.category || ''}</td>
+              <td>${item.unit || ''}</td>
+              <td>
+                <button type="button" class="select-search-item btn btn-sm btn-outline"
                         data-code="${item.code}"
                         data-name="${item.name}">
                   선택
@@ -346,7 +339,7 @@ export class AllHistoryTable extends CommonTable {
     } catch (error) {
       console.error('품목 목록 조회 실패:', error);
       document.getElementById('searchItemTableContainer').innerHTML = `
-        <div class="text-center py-4 text-red-600 dark:text-red-400">
+        <div class="ck-error-msg">
           품목 목록을 불러오는데 실패했습니다.
         </div>
       `;

@@ -1,4 +1,5 @@
 import { CommonTable } from '../../../lib/components/commonTabulator/commonTable.js';
+import { icon, closeBtn, trashCell, loadingHTML, ensureUiStyles } from '../../../lib/components/commonTabulator/ui.js';
 import { createCodeEditor, createCodeFormatter } from '../../../lib/components/commonTabulator/codeEditor.js';
 
 // 품목 테이블 클래스 (CommonTable 상속)
@@ -53,7 +54,7 @@ export class ItemsTable extends CommonTable {
       // { field: "isActive", title: "활성", width: 80, formatter: "tickCross", editor: true, hozAlign: "center" },
       { field: "Del_Check", title: "삭제", frozen: true, width: 70,
         formatter: (cell) => {
-            return '🗑️';
+            return trashCell();
           // return '<i class="fas fa-trash text-red-500 cursor-pointer"></i>';
         },
       },
@@ -136,31 +137,23 @@ export class ItemsTable extends CommonTable {
 
     // 모달 HTML 생성
     const modalHTML = `
-      <div id="searchCategoryModal" class="fixed inset-0 z-50 overflow-y-auto" style="background-color: rgba(0,0,0,0.5);">
-        <div class="flex items-center justify-center min-h-screen p-4">
-          <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-2xl">
-            <div class="p-6">
-              <div class="flex justify-between items-center mb-4">
-                <h3 class="text-xl font-semibold text-gray-900 dark:text-white">카테고리 검색</h3>
-                <button id="closeSearchCategoryModal" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
-                  <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                  </svg>
-                </button>
+      <div id="searchCategoryModal" class="ck-overlay">
+        <div class="ck-modal" style="width: 672px;" role="dialog" aria-modal="true">
+          <div class="ck-modal-head">
+            <h3>카테고리 검색</h3>
+            ${closeBtn('closeSearchCategoryModal')}
+          </div>
+          <div class="ck-modal-body">
+              <div id="searchCategoryTableContainer" class="ck-list-wrap" style="height: 400px;">
+                ${loadingHTML('카테고리 목록을 불러오는 중...')}
               </div>
-              <div id="searchCategoryTableContainer" style="height: 400px; overflow: auto;">
-                <div class="text-center py-4">
-                  <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 dark:border-white"></div>
-                  <p class="mt-2 text-gray-600 dark:text-gray-400">카테고리 목록을 불러오는 중...</p>
-                </div>
-              </div>
-            </div>
           </div>
         </div>
       </div>
     `;
 
     // 모달을 DOM에 추가
+    ensureUiStyles();
     document.body.insertAdjacentHTML('beforeend', modalHTML);
 
     // 닫기 버튼 이벤트
@@ -189,12 +182,12 @@ export class ItemsTable extends CommonTable {
 
       // 테이블 HTML 생성
       let tableHTML = `
-        <table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
-          <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400 sticky top-0">
+        <table class="ck-list">
+          <thead>
             <tr>
-              <th class="px-4 py-3">코드</th>
-              <th class="px-4 py-3">카테고리명</th>
-              <th class="px-4 py-3">선택</th>
+              <th>코드</th>
+              <th>카테고리명</th>
+              <th>선택</th>
             </tr>
           </thead>
           <tbody>
@@ -202,11 +195,11 @@ export class ItemsTable extends CommonTable {
 
       categories.forEach(category => {
         tableHTML += `
-          <tr class="bg-white border-b dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600">
-            <td class="px-4 py-3">${category.code || ''}</td>
-            <td class="px-4 py-3">${category.code_name || ''}</td>
-            <td class="px-4 py-3">
-              <button class="select-search-category px-3 py-1 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700"
+          <tr>
+            <td>${category.code || ''}</td>
+            <td>${category.code_name || ''}</td>
+            <td>
+              <button type="button" class="select-search-category btn btn-sm btn-outline"
                       data-code="${category.code}">
                 선택
               </button>
@@ -239,7 +232,7 @@ export class ItemsTable extends CommonTable {
     } catch (error) {
       console.error('카테고리 목록 조회 실패:', error);
       document.getElementById('searchCategoryTableContainer').innerHTML = `
-        <div class="text-center py-4 text-red-600 dark:text-red-400">
+        <div class="ck-error-msg">
           카테고리 목록을 불러오는데 실패했습니다.
         </div>
       `;
@@ -255,39 +248,31 @@ export class ItemsTable extends CommonTable {
 
     // 모달 HTML 생성
     const modalHTML = `
-      <div id="searchItemModal" class="fixed inset-0 z-50 overflow-y-auto" style="background-color: rgba(0,0,0,0.5);">
-        <div class="flex items-center justify-center min-h-screen p-4">
-          <div class="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-4xl">
-            <div class="p-6">
-              <div class="flex justify-between items-center mb-4">
-                <h3 class="text-xl font-semibold text-gray-900 dark:text-white">품목 검색</h3>
-                <button id="closeSearchItemModal" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
-                  <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                  </svg>
-                </button>
-              </div>
-              <div class="mb-4">
+      <div id="searchItemModal" class="ck-overlay">
+        <div class="ck-modal" style="width: 896px;" role="dialog" aria-modal="true">
+          <div class="ck-modal-head">
+            <h3>품목 검색</h3>
+            ${closeBtn('closeSearchItemModal')}
+          </div>
+          <div class="ck-modal-body">
+              <div class="mb-3">
                 <input
                   type="text"
                   id="searchItemNameFilter"
                   placeholder="품명으로 검색..."
-                  class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  class="input"
                 />
               </div>
-              <div id="searchItemTableContainer" style="height: 400px; overflow: auto;">
-                <div class="text-center py-4">
-                  <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 dark:border-white"></div>
-                  <p class="mt-2 text-gray-600 dark:text-gray-400">품목 목록을 불러오는 중...</p>
-                </div>
+              <div id="searchItemTableContainer" class="ck-list-wrap" style="height: 400px;">
+                ${loadingHTML('품목 목록을 불러오는 중...')}
               </div>
-            </div>
           </div>
         </div>
       </div>
     `;
 
     // 모달을 DOM에 추가
+    ensureUiStyles();
     document.body.insertAdjacentHTML('beforeend', modalHTML);
 
     // 닫기 버튼 이벤트
@@ -325,14 +310,14 @@ export class ItemsTable extends CommonTable {
       // 테이블 렌더링 함수
       const renderTable = (filteredItems) => {
         let tableHTML = `
-          <table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
-            <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400 sticky top-0">
+          <table class="ck-list">
+            <thead>
               <tr>
-                <th class="px-4 py-3">품목코드</th>
-                <th class="px-4 py-3">품목명</th>
-                <th class="px-4 py-3">카테고리</th>
-                <th class="px-4 py-3">단위</th>
-                <th class="px-4 py-3">선택</th>
+                <th>품목코드</th>
+                <th>품목명</th>
+                <th>카테고리</th>
+                <th>단위</th>
+                <th>선택</th>
               </tr>
             </thead>
             <tbody>
@@ -340,13 +325,13 @@ export class ItemsTable extends CommonTable {
 
         filteredItems.forEach(item => {
           tableHTML += `
-            <tr class="bg-white border-b dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600">
-              <td class="px-4 py-3">${item.code || ''}</td>
-              <td class="px-4 py-3">${item.name || ''}</td>
-              <td class="px-4 py-3">${item.category || ''}</td>
-              <td class="px-4 py-3">${item.unit || ''}</td>
-              <td class="px-4 py-3">
-                <button class="select-search-item px-3 py-1 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700"
+            <tr>
+              <td>${item.code || ''}</td>
+              <td>${item.name || ''}</td>
+              <td>${item.category || ''}</td>
+              <td>${item.unit || ''}</td>
+              <td>
+                <button type="button" class="select-search-item btn btn-sm btn-outline"
                         data-code="${item.code}"
                         data-name="${item.name}">
                   선택
@@ -405,7 +390,7 @@ export class ItemsTable extends CommonTable {
     } catch (error) {
       console.error('품목 목록 조회 실패:', error);
       document.getElementById('searchItemTableContainer').innerHTML = `
-        <div class="text-center py-4 text-red-600 dark:text-red-400">
+        <div class="ck-error-msg">
           품목 목록을 불러오는데 실패했습니다.
         </div>
       `;

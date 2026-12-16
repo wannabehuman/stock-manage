@@ -1,5 +1,4 @@
 <script>
-  import { Label, Input } from 'flowbite-svelte';
   
   // Props
   export let id = '';
@@ -27,20 +26,7 @@
   }
 </script>
 
-<div class={class_name}>
-  {#if label}
-    <Label for={id} class="mb-2">{label}</Label>
-  {/if}
-  <Input 
-    {id}
-    {type}
-    {value}
-    {placeholder}
-    {required}
-    {disabled}
-    data-filter={data_filter}
-    data-name={data_name}
-    on:input={handleInput}
-    on:change={handleChange}
-  />
+<div class="field {class_name}">
+  {#if label}<label class="field-label" for={id}>{label}</label>{/if}
+  <input class="input" {id} {type} {value} {placeholder} {required} {disabled} data-filter={data_filter} data-name={data_name} on:input={handleInput} on:change={handleChange} />
 </div>

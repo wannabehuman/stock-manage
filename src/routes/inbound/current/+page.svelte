@@ -1,6 +1,6 @@
 <script>
-  import { Card, Breadcrumb, BreadcrumbItem, Button, Label, Input } from 'flowbite-svelte';
-  import { HomeSolid, MailBoxSolid, SearchSolid, RefreshOutline } from 'flowbite-svelte-icons';
+  import PageHeader from '$lib/ui/PageHeader.svelte';
+  import { PackageCheck, Save, Plus, Download, RefreshCw, Lightbulb } from '@lucide/svelte';
   import { onMount, onDestroy } from 'svelte';
   import { CurrentStockTable } from './currentStockTable.js';
   import { SingleTon } from '../../../lib/components/commonTabulator/singleTon.js';
@@ -75,44 +75,21 @@
   <title>현재고조회 - 재고관리시스템</title>
 </svelte:head>
 
-<div class="h-[calc(100vh-2rem)] flex flex-col overflow-hidden">
-<!-- Breadcrumb -->
-<div class="mb-4 flex-shrink-0">
-  <Breadcrumb class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg w-full">
-    <BreadcrumbItem href="/" home class="whitespace-nowrap">
-      <div class="flex items-center">
-        <!-- <HomeSolid class="w-4 h-4 mr-2 flex-shrink-0" /> -->
-        홈
-      </div>
-    </BreadcrumbItem>
-    <BreadcrumbItem href="/inbound" class="whitespace-nowrap">
-      <div class="flex items-center">
-        <MailBoxSolid class="w-4 h-4 mr-2 flex-shrink-0" />
-        입고관리
-      </div>
-    </BreadcrumbItem>
-    <BreadcrumbItem class="whitespace-nowrap">
-      <div class="flex items-center">
-        <SearchSolid class="w-4 h-4 mr-2 flex-shrink-0" />
-        현재고조회
-      </div>
-    </BreadcrumbItem>
-  </Breadcrumb>
-</div>
-
+<PageHeader icon={PackageCheck} title="현재고" crumbs={['입고']} />
+<div class="page-body">
 <!-- 현재고 테이블 -->
-<Card padding="none" class="p-3 w-full max-w-full overflow-hidden flex-1 flex flex-col">
-  <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-3 flex-shrink-0">
-    <h2 class="text-lg font-semibold text-gray-900 dark:text-white flex-shrink-0">
+<div class="card table-card">
+  <div class="card-head">
+    <h2>
       현재고 조회
     </h2>
     <div class="flex gap-2 flex-shrink-0">
-      <Button color="blue" size="sm" on:click={handleRefresh}>
-        <RefreshOutline class="w-4 h-4 mr-2" />
+      <button type="button" class="btn btn-accent" on:click={handleRefresh}>
+        <RefreshCw size={14} />
         새로고침
-      </Button>
+      </button>
     </div>
   </div>
   <div id="currentStockTable" class="w-full flex-1 min-h-0 overflow-x-auto"></div>
-</Card>
+</div>
 </div>

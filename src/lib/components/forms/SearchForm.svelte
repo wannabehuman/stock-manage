@@ -1,41 +1,47 @@
 <script>
-  import { Card, Button } from 'flowbite-svelte';
-  import { GridSolid } from 'flowbite-svelte-icons';
+  import { Search } from '@lucide/svelte';
 
-  // Props
+  // Props (columns·title은 호환용)
   export let title = '검색 조건';
-  export let columns = 4; // grid columns (1-12)
+  export let columns = 4;
   export let onSearch = () => {};
   export let searchButtonText = '조회';
   export let searchButtonColor = 'blue';
-  export let showButtons = true; // 버튼 표시 여부
+  export let showButtons = true;
 
-  // 엔터 키 핸들러
+  let pulse = false;
+  function run() {
+    pulse = false;
+    requestAnimationFrame(() => (pulse = true));
+    onSearch();
+  }
+
+  // 입력칸에서 Enter = 조회
   function handleKeydown(event) {
-    // 엔터 키이고, 검색 버튼이 포함되어 있으면 onSearch 실행
     if (event.key === 'Enter' && event.target.tagName === 'INPUT') {
       event.preventDefault();
-      onSearch();
+      run();
     }
   }
 </script>
 
-<Card padding="none" class="mb-4 p-3 w-full max-w-none">
-  <div class="flex justify-between items-end gap-4" on:keydown={handleKeydown} role="search">
-    <!-- 검색 조건 입력들 -->
-    <div class="flex gap-3 flex-wrap items-end">
-      <slot />
+<div class="sf card" on:keydown={handleKeydown} role="search" aria-label={title}>
+  <div class="inputs"><slot /></div>
+  {#if showButtons}
+    <div class="btns">
+      <button type="button" class="btn btn-dark go" class:pulse on:click={run} on:animationend={() => (pulse = false)}>
+        <Search size={14} />{searchButtonText}
+      </button>
+      <slot name="buttons" />
     </div>
+  {/if}
+</div>
 
-    <!-- 버튼들 -->
-    {#if showButtons}
-      <div class="flex gap-2 flex-shrink-0">
-        <Button color={searchButtonColor} on:click={onSearch}>
-          <GridSolid class="w-4 h-4 mr-2" />
-          {searchButtonText}
-        </Button>
-        <slot name="buttons" />
-      </div>
-    {/if}
-  </div>
-</Card>
+<style>
+  .sf { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 12px 14px; flex-shrink: 0; }
+  .inputs { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; }
+  .btns { display: flex; gap: 6px; flex-shrink: 0; }
+  /* 조회를 누르면 돋보기가 한 번 훑는다 */
+  .go.pulse :global(svg) { animation: sweep .5s var(--ux-spring); }
+  @keyframes sweep { 30% { transform: translateX(-2px) rotate(-14deg) scale(1.1); } 70% { transform: translateX(2px) rotate(8deg); } }
+</style>

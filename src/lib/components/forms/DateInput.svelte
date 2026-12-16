@@ -1,5 +1,5 @@
 <script>
-  import { Label, Input } from 'flowbite-svelte';
+  import DatePicker from '$lib/ui/DatePicker.svelte';
   
   // Props
   export let id = 'date';
@@ -24,7 +24,7 @@
   
   onMount(() => {
     if (!value && autoSetToday) {
-      value = new Date().toISOString().split('T')[0];
+      value = new Date().toLocaleDateString('sv-SE');
     }
   });
   
@@ -38,22 +38,7 @@
   }
 </script>
 
-<div class={class_name}>
-  {#if label}
-    <Label for={id} class="mb-2">{label}</Label>
-  {/if}
-  <Input 
-    {id}
-    type="date"
-    {value}
-    {placeholder}
-    {required}
-    {disabled}
-    min={minDate}
-    max={maxDate}
-    data-filter={data_filter}
-    data-name={data_name}
-    on:input={handleInput}
-    on:change={handleChange}
-  />
+<div class="field {class_name}">
+  {#if label}<label class="field-label" for={id}>{label}</label>{/if}
+  <DatePicker {id} bind:value {placeholder} {required} {disabled} min={minDate} max={maxDate} dataFilter={data_filter} dataName={data_name} onInput={handleInput} onChange={handleChange} />
 </div>

@@ -1,6 +1,6 @@
 <script>
-  import { Card, Breadcrumb, BreadcrumbItem, Button } from 'flowbite-svelte';
-  import { HomeSolid, MailBoxSolid, GridSolid } from 'flowbite-svelte-icons';
+  import PageHeader from '$lib/ui/PageHeader.svelte';
+  import { PackageMinus, Save, Plus, Download, RefreshCw, Lightbulb } from '@lucide/svelte';
   import { onMount, onDestroy } from 'svelte';
   import { OutboundRegisterTable } from './outboundRegisterTable.js';
   import { SearchForm, ItemCdInput, ItemNmInput, DateStInput, DateEdInput } from '../../../lib/components/forms';
@@ -36,31 +36,8 @@
   <title>출고등록 - 재고관리시스템</title>
 </svelte:head>
 
-<div class="h-[calc(100vh-2rem)] flex flex-col overflow-hidden">
-<!-- Breadcrumb -->
-<div class="mb-4 flex-shrink-0">
-  <Breadcrumb class="bg-gray-50 dark:bg-gray-800 p-3 rounded-lg w-full">
-    <BreadcrumbItem href="/" home class="whitespace-nowrap">
-      <div class="flex items-center">
-        <!-- <HomeSolid class="w-4 h-4 mr-2 flex-shrink-0" /> -->
-        홈
-      </div>
-    </BreadcrumbItem>
-    <BreadcrumbItem href="/outbound" class="whitespace-nowrap">
-      <div class="flex items-center">
-        <MailBoxSolid class="w-4 h-4 mr-2 flex-shrink-0" />
-        출고관리
-      </div>
-    </BreadcrumbItem>
-    <BreadcrumbItem class="whitespace-nowrap">
-      <div class="flex items-center">
-        <GridSolid class="w-4 h-4 mr-2 flex-shrink-0" />
-        출고등록
-      </div>
-    </BreadcrumbItem>
-  </Breadcrumb>
-</div>
-
+<PageHeader icon={PackageMinus} title="출고등록" crumbs={['출고']} />
+<div class="page-body">
 <!-- 검색 필터 -->
 <div class="flex-shrink-0">
 <SearchForm 
@@ -88,27 +65,26 @@
   />
   
   <svelte:fragment slot="buttons">
-    <Button color="blue" on:click={() => outboundRegisterTable?.saveData()}>
-      💾
+    <button type="button" class="btn btn-accent" on:click={() => outboundRegisterTable?.saveData()}>
+      <Save size={14} />
       저장
-    </Button>
+    </button>
   </svelte:fragment>
 </SearchForm>
 </div>
 
 <!-- 입고등록 테이블 -->
-<Card class="p-3 w-full max-w-full overflow-hidden flex-1 flex flex-col">
-  <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-3 flex-shrink-0">
-    <h2 class="text-lg font-semibold text-gray-900 dark:text-white flex-shrink-0">출고 목록</h2>
+<div class="card table-card">
+  <div class="card-head">
+    <h2>출고 목록</h2>
     <!-- 행 추가 버튼 -->
-    <Button color="green" class="w-full sm:w-auto flex-shrink-0" on:click={() => {
+    <button type="button" class="btn btn-outline" on:click={() => {
       console.log('Add row button clicked, outboundRegisterTable:', outboundRegisterTable);
       outboundRegisterTable?.addRow();
     }}>
-      +
-      행 추가
-    </Button>
+      <Plus size={14} />행 추가
+    </button>
   </div>
   <div id="outboundTable" class="w-full flex-1 min-h-0"></div>
-</Card>
+</div>
 </div>

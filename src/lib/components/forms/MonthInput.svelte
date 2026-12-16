@@ -1,5 +1,5 @@
 <script>
-  import { Label, Input } from 'flowbite-svelte';
+  import DatePicker from '$lib/ui/DatePicker.svelte';
 
   // Props
   export let id = 'month';
@@ -24,18 +24,7 @@
   }
 </script>
 
-<div class={class_name}>
-  <Label for={id} class="mb-2">{label}</Label>
-  <Input
-    type="month"
-    {id}
-    {value}
-    {placeholder}
-    {required}
-    {disabled}
-    data-filter="true"
-    data-name="INBOUND_MONTH"
-    on:input={handleInput}
-    on:change={handleChange}
-  />
+<div class="field {class_name}">
+  <label class="field-label" for={id}>{label}</label>
+  <DatePicker mode="month" {id} bind:value {placeholder} {required} {disabled} dataFilter="true" dataName="INBOUND_MONTH" onInput={handleInput} onChange={handleChange} />
 </div>

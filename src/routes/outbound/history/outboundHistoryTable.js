@@ -63,7 +63,8 @@ export class OutboundHistoryTable extends CommonTable {
       {
         field: "item_name",
         title: "품목명",
-        width: 90,
+        width: 140,
+        frozen: true,
         hozAlign: "left"
       },
     ];

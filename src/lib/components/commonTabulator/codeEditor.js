@@ -54,6 +54,10 @@ export function createCodeEditor(grpCode) {
     select.style.width = '100%';
     select.style.padding = '4px';
     select.style.boxSizing = 'border-box';
+    select.style.border = '0';
+    select.style.outline = '0';
+    select.style.background = 'var(--bg)';
+    select.style.font = 'inherit';
 
     // 현재 값
     const currentValue = cell.getValue();

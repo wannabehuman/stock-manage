@@ -1,6 +1,5 @@
 <script>
-  import { Label, Input, ButtonGroup, Button } from 'flowbite-svelte';
-  import { SearchOutline } from 'flowbite-svelte-icons';
+  import { Search } from '@lucide/svelte';
 
   // Props
   export let id = 'itemName';
@@ -37,43 +36,10 @@
   }
 </script>
 
-<div class={class_name}>
-  <Label for={id} class="mb-2">{label}</Label>
-  {#if showSearchButton}
-    <ButtonGroup class={width}>
-      <Input
-        {id}
-        type="text"
-        {value}
-        {placeholder}
-        {required}
-        {disabled}
-        {maxlength}
-        data-filter="true"
-        data-name="ITEM_NM"
-        on:input={handleInput}
-        on:change={handleChange}
-        on:keydown={handleKeydown}
-      />
-      <Button color="blue" on:click={onSearch} disabled={disabled}>
-        <SearchOutline class="w-4 h-4" />
-      </Button>
-    </ButtonGroup>
-  {:else}
-    <Input
-      {id}
-      type="text"
-      {value}
-      {placeholder}
-      {required}
-      {disabled}
-      {maxlength}
-      data-filter="true"
-      data-name="ITEM_NM"
-      class={width}
-      on:input={handleInput}
-      on:change={handleChange}
-      on:keydown={handleKeydown}
-    />
-  {/if}
+<div class="field {class_name}">
+  <label class="field-label" for={id}>{label}</label>
+  <div class="input-group" style="width:200px">
+    <input class="input" {id} type="text" {value} {placeholder} {required} {disabled} {maxlength} data-filter="true" data-name="ITEM_NM" on:input={handleInput} on:change={handleChange} on:keydown={handleKeydown} />
+    {#if showSearchButton}<button type="button" class="btn btn-outline" title="품목 검색 (F4)" on:click={onSearch} {disabled}><Search size={14} /></button>{/if}
+  </div>
 </div>

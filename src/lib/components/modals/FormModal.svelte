@@ -1,6 +1,7 @@
 <script>
-  import { Modal, Button, Input, Label, Select, Textarea, Checkbox } from 'flowbite-svelte';
+  import { X, LoaderCircle } from '@lucide/svelte';
   import { createEventDispatcher } from 'svelte';
+  import Select from '$lib/ui/Select.svelte';
 
   // Props
   export let open = false;
@@ -14,6 +15,8 @@
   export let validationErrors = {};
 
   const dispatch = createEventDispatcher();
+  const formId = `form-modal-${Math.random().toString(36).slice(2, 8)}`;
+  const widths = { xs: '360px', sm: '440px', md: '560px', lg: '720px', xl: '960px' };
 
   // 폼 데이터 로컬 복사본
   let localFormData = { ...formData };
@@ -37,7 +40,12 @@
     dispatch('close');
   }
 
-  // 필드 타입별 컴포넌트 렌더링
+  // X·배경·Esc 로 닫기 (기존 flowbite Modal 동작과 동일: open=false 후 close 이벤트)
+  function dismiss() {
+    open = false;
+    handleClose();
+  }
+
   function getFieldValue(field) {
     return localFormData[field.name] || field.defaultValue || '';
   }
@@ -55,185 +63,140 @@
   }
 </script>
 
-<Modal bind:open {title} {size} on:close={handleClose} autoclose={false}>
-  <form on:submit|preventDefault={handleSubmit} class="space-y-4">
-    {#each fields as field}
-      <div class="field-group">
-        {#if field.type === 'input' || field.type === 'text'}
-          <Label for={field.name} class="mb-2">
-            {field.label}
-            {#if field.required}<span class="text-red-500">*</span>{/if}
-          </Label>
-          <Input
-            id={field.name}
-            type={field.inputType || 'text'}
-            value={getFieldValue(field)}
-            placeholder={field.placeholder || ''}
-            required={field.required || false}
-            disabled={field.disabled || loading}
-            class={hasFieldError(field.name) ? 'border-red-500' : ''}
-            on:input={(e) => setFieldValue(field, e.target.value)}
-          />
-          {#if hasFieldError(field.name)}
-            <p class="mt-1 text-sm text-red-500">{getFieldError(field.name)}</p>
-          {/if}
+<svelte:window on:keydown={(e) => open && e.key === 'Escape' && dismiss()} />
 
-        {:else if field.type === 'email'}
-          <Label for={field.name} class="mb-2">
-            {field.label}
-            {#if field.required}<span class="text-red-500">*</span>{/if}
-          </Label>
-          <Input
-            id={field.name}
-            type="email"
-            value={getFieldValue(field)}
-            placeholder={field.placeholder || ''}
-            required={field.required || false}
-            disabled={field.disabled || loading}
-            class={hasFieldError(field.name) ? 'border-red-500' : ''}
-            on:input={(e) => setFieldValue(field, e.target.value)}
-          />
-          {#if hasFieldError(field.name)}
-            <p class="mt-1 text-sm text-red-500">{getFieldError(field.name)}</p>
-          {/if}
-
-        {:else if field.type === 'number'}
-          <Label for={field.name} class="mb-2">
-            {field.label}
-            {#if field.required}<span class="text-red-500">*</span>{/if}
-          </Label>
-          <Input
-            id={field.name}
-            type="number"
-            value={getFieldValue(field)}
-            placeholder={field.placeholder || ''}
-            min={field.min}
-            max={field.max}
-            step={field.step}
-            required={field.required || false}
-            disabled={field.disabled || loading}
-            class={hasFieldError(field.name) ? 'border-red-500' : ''}
-            on:input={(e) => setFieldValue(field, parseFloat(e.target.value) || '')}
-          />
-          {#if hasFieldError(field.name)}
-            <p class="mt-1 text-sm text-red-500">{getFieldError(field.name)}</p>
-          {/if}
-
-        {:else if field.type === 'date'}
-          <Label for={field.name} class="mb-2">
-            {field.label}
-            {#if field.required}<span class="text-red-500">*</span>{/if}
-          </Label>
-          <Input
-            id={field.name}
-            type="date"
-            value={getFieldValue(field)}
-            required={field.required || false}
-            disabled={field.disabled || loading}
-            class={hasFieldError(field.name) ? 'border-red-500' : ''}
-            on:input={(e) => setFieldValue(field, e.target.value)}
-          />
-          {#if hasFieldError(field.name)}
-            <p class="mt-1 text-sm text-red-500">{getFieldError(field.name)}</p>
-          {/if}
-
-        {:else if field.type === 'select'}
-          <Label for={field.name} class="mb-2">
-            {field.label}
-            {#if field.required}<span class="text-red-500">*</span>{/if}
-          </Label>
-          <Select
-            id={field.name}
-            items={field.options || []}
-            bind:value={localFormData[field.name]}
-            placeholder={field.placeholder || '선택하세요'}
-            required={field.required || false}
-            disabled={field.disabled || loading}
-            class={hasFieldError(field.name) ? 'border-red-500' : ''}
-          />
-          {#if hasFieldError(field.name)}
-            <p class="mt-1 text-sm text-red-500">{getFieldError(field.name)}</p>
-          {/if}
-
-        {:else if field.type === 'textarea'}
-          <Label for={field.name} class="mb-2">
-            {field.label}
-            {#if field.required}<span class="text-red-500">*</span>{/if}
-          </Label>
-          <Textarea
-            id={field.name}
-            value={getFieldValue(field)}
-            placeholder={field.placeholder || ''}
-            rows={field.rows || 3}
-            required={field.required || false}
-            disabled={field.disabled || loading}
-            class={hasFieldError(field.name) ? 'border-red-500' : ''}
-            on:input={(e) => setFieldValue(field, e.target.value)}
-          />
-          {#if hasFieldError(field.name)}
-            <p class="mt-1 text-sm text-red-500">{getFieldError(field.name)}</p>
-          {/if}
-
-        {:else if field.type === 'checkbox'}
-          <div class="flex items-center">
-            <Checkbox
-              id={field.name}
-              checked={getFieldValue(field)}
-              disabled={field.disabled || loading}
-              on:change={(e) => setFieldValue(field, e.target.checked)}
-            />
-            <Label for={field.name} class="ml-2">
-              {field.label}
-              {#if field.required}<span class="text-red-500">*</span>{/if}
-            </Label>
-          </div>
-          {#if hasFieldError(field.name)}
-            <p class="mt-1 text-sm text-red-500">{getFieldError(field.name)}</p>
-          {/if}
-
-        {:else if field.type === 'custom'}
-          <!-- 커스텀 필드는 슬롯으로 처리 -->
-          <slot name="custom-field" {field} value={getFieldValue(field)} setValue={(value) => setFieldValue(field, value)} />
-        {/if}
+{#if open}
+  <div class="backdrop" on:click|self={dismiss} role="presentation">
+    <div class="modal" style:width={widths[size] || widths.md} role="dialog" aria-modal="true" aria-label={title}>
+      <div class="head">
+        <h3>{title}</h3>
+        <button type="button" class="icon-btn" aria-label="닫기" on:click={dismiss}><X size={16} /></button>
       </div>
-    {/each}
 
-    <!-- 커스텀 필드 추가 슬롯 -->
-    <slot name="additional-fields" {localFormData} setValue={setFieldValue} />
-  </form>
+      <form id={formId} class="body" novalidate on:submit|preventDefault={handleSubmit}>
+        {#each fields as field}
+          <div class="field">
+            {#if field.type === 'checkbox'}
+              <label class="check">
+                <input
+                  id={field.name}
+                  type="checkbox"
+                  checked={getFieldValue(field)}
+                  disabled={field.disabled || loading}
+                  on:change={(e) => setFieldValue(field, e.target.checked)}
+                />
+                <span>{field.label}{#if field.required}<span class="req">*</span>{/if}</span>
+              </label>
 
-  <svelte:fragment slot="footer">
-    <Button 
-      type="button" 
-      color="alternative" 
-      disabled={loading}
-      on:click={handleCancel}
-    >
-      {cancelText}
-    </Button>
-    <Button 
-      type="submit" 
-      color="blue" 
-      disabled={loading}
-      on:click={handleSubmit}
-    >
-      {#if loading}
-        <svg class="animate-spin -ml-1 mr-3 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-        </svg>
-      {/if}
-      {submitText}
-    </Button>
-  </svelte:fragment>
-</Modal>
+            {:else if field.type === 'custom'}
+              <!-- 커스텀 필드는 슬롯으로 처리 -->
+              <slot name="custom-field" {field} value={getFieldValue(field)} setValue={(value) => setFieldValue(field, value)} />
+
+            {:else}
+              <label for={field.name}>
+                {field.label}{#if field.required}<span class="req">*</span>{/if}
+              </label>
+
+              {#if field.type === 'input' || field.type === 'text' || field.type === 'email'}
+                <input
+                  id={field.name}
+                  class="input"
+                  class:err={hasFieldError(field.name)}
+                  type={field.type === 'email' ? 'email' : (field.inputType || 'text')}
+                  value={getFieldValue(field)}
+                  placeholder={field.placeholder || ''}
+                  required={field.required || false}
+                  disabled={field.disabled || loading}
+                  on:input={(e) => setFieldValue(field, e.target.value)}
+                />
+              {:else if field.type === 'number'}
+                <input
+                  id={field.name}
+                  class="input num"
+                  class:err={hasFieldError(field.name)}
+                  type="number"
+                  value={getFieldValue(field)}
+                  placeholder={field.placeholder || ''}
+                  min={field.min}
+                  max={field.max}
+                  step={field.step}
+                  required={field.required || false}
+                  disabled={field.disabled || loading}
+                  on:input={(e) => setFieldValue(field, parseFloat(e.target.value) || '')}
+                />
+              {:else if field.type === 'date'}
+                <input
+                  id={field.name}
+                  class="input"
+                  class:err={hasFieldError(field.name)}
+                  type="date"
+                  value={getFieldValue(field)}
+                  required={field.required || false}
+                  disabled={field.disabled || loading}
+                  on:input={(e) => setFieldValue(field, e.target.value)}
+                />
+              {:else if field.type === 'select'}
+                <Select
+                  id={field.name}
+                  invalid={hasFieldError(field.name)}
+                  bind:value={localFormData[field.name]}
+                  required={field.required || false}
+                  disabled={field.disabled || loading}
+                  placeholder={field.placeholder || '선택하세요'}
+                  options={(field.options || []).map((o) => ({ value: o.value, label: o.name }))}
+                />
+              {:else if field.type === 'textarea'}
+                <textarea
+                  id={field.name}
+                  class="input"
+                  class:err={hasFieldError(field.name)}
+                  value={getFieldValue(field)}
+                  placeholder={field.placeholder || ''}
+                  rows={field.rows || 3}
+                  required={field.required || false}
+                  disabled={field.disabled || loading}
+                  on:input={(e) => setFieldValue(field, e.target.value)}
+                ></textarea>
+              {/if}
+            {/if}
+
+            {#if hasFieldError(field.name)}
+              <p class="err-msg">{getFieldError(field.name)}</p>
+            {/if}
+          </div>
+        {/each}
+
+        <!-- 커스텀 필드 추가 슬롯 -->
+        <slot name="additional-fields" {localFormData} setValue={setFieldValue} />
+      </form>
+
+      <div class="foot">
+        <button type="button" class="btn btn-outline" disabled={loading} on:click={handleCancel}>
+          {cancelText}
+        </button>
+        <button type="submit" form={formId} class="btn btn-dark" disabled={loading}>
+          {#if loading}<LoaderCircle size={14} class="fm-spin" />{/if}
+          {submitText}
+        </button>
+      </div>
+    </div>
+  </div>
+{/if}
 
 <style>
-  .field-group {
-    margin-bottom: 1rem;
-  }
-  
-  .field-group:last-child {
-    margin-bottom: 0;
-  }
+  .backdrop { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(9,9,11,.4); animation: fade .18s ease-out; }
+  .modal { display: flex; flex-direction: column; max-width: calc(100vw - 48px); max-height: calc(100vh - 48px); background: var(--bg); border: 1px solid var(--border-strong); border-radius: 8px; box-shadow: var(--shadow-pop); overflow: hidden; animation: pop .32s cubic-bezier(.34,1.45,.64,1); }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 48px; padding: 0 12px 0 20px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .head h3 { margin: 0; font-size: 15px; font-weight: 600; }
+  .body { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 14px; padding: 16px 20px; }
+  .foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--border); flex-shrink: 0; }
+  .req { margin-left: 2px; color: var(--red); }
+  .check { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); cursor: pointer; }
+  .check input { width: 14px; height: 14px; margin: 0; accent-color: var(--text); }
+  .input.err { border-color: var(--red); }
+  .err-msg { margin: 0; font-size: 12px; color: var(--red); }
+  :global(.fm-spin) { animation: spin .8s linear infinite; }
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes pop { from { opacity: 0; transform: scale(.96); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
 </style>

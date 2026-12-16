@@ -1,9 +1,15 @@
+<!-- Lucian UX/UI Prompt #436 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#436 -->
+<!-- Lucian UX/UI Prompt #036 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#036 -->
 <script>
-  import { Card, Breadcrumb, BreadcrumbItem, Button, Badge, Alert, Input } from 'flowbite-svelte';
-  import { HomeSolid, UserSolid, UsersGroupSolid, PenSolid, TrashBinSolid, SearchSolid } from 'flowbite-svelte-icons';
+  import { UserCog, UserPlus, Search, ShieldBan, Info } from '@lucide/svelte';
   import { onMount } from 'svelte';
+  import Select from '$lib/ui/Select.svelte';
   import { goto } from '$app/navigation';
-  import FormModal from '$lib/components/modals/FormModal.svelte';
+  import PageHeader from '$lib/ui/PageHeader.svelte';
+  import Dialog from '$lib/ui/Dialog.svelte';
+  import DeleteConfirm from '$lib/ui/DeleteConfirm.svelte';
+  import PasswordMeter from '$lib/ui/PasswordMeter.svelte';
+  import { toast } from '$lib/ui/toast.js';
   import { CommonTable } from '$lib/components/commonTabulator/commonTable.js';
 
   // 권한 체크
@@ -123,9 +129,9 @@
           formatter: (cell) => {
             const value = cell.getValue();
             const roleMap = {
-              'admin': '<span class="px-2 py-1 text-xs rounded-full bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300">관리자</span>',
-              'manager': '<span class="px-2 py-1 text-xs rounded-full bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300">매니저</span>',
-              'user': '<span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300">일반사용자</span>'
+              'admin': '<span class="badge badge-accent">관리자</span>',
+              'manager': '<span class="badge badge-blue">매니저</span>',
+              'user': '<span class="badge badge-gray">일반사용자</span>'
             };
             return roleMap[value] || value;
           }
@@ -137,9 +143,9 @@
           width: 80,
           formatter: (cell) => {
             const value = cell.getValue();
-            return value 
-              ? '<span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300">활성</span>'
-              : '<span class="px-2 py-1 text-xs rounded-full bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-300">비활성</span>';
+            return value
+              ? '<span class="status status-green">활성</span>'
+              : '<span class="status status-gray">비활성</span>';
           }
         },
         { field: "lastLogin", title: "최근 로그인", width: 140 },
@@ -151,13 +157,9 @@
           formatter: (cell) => {
             const rowData = cell.getRow().getData();
             return `
-              <div class="flex gap-1">
-                <button class="edit-btn px-2 py-1 text-xs bg-blue-500 text-white rounded hover:bg-blue-600" data-id="${rowData.id}">
-                  수정
-                </button>
-                <button class="delete-btn px-2 py-1 text-xs bg-red-500 text-white rounded hover:bg-red-600" data-id="${rowData.id}">
-                  삭제
-                </button>
+              <div style="display:flex;gap:4px">
+                <button class="edit-btn btn btn-sm btn-outline" data-id="${rowData.id}">수정</button>
+                <button class="delete-btn btn btn-sm btn-red" data-id="${rowData.id}">삭제</button>
               </div>
             `;
           }
@@ -170,7 +172,7 @@
 
     async init() {
       const settings = {
-        height: "500px",
+        height: "100%",
         layout: "fitColumns",
         pagination: true,
         paginationSize: 15,
@@ -322,14 +324,22 @@
   // 사용자 삭제
   function deleteUser(userId) {
     if (userId === 1) {
-      alert('기본 관리자 계정은 삭제할 수 없습니다.');
+      toast('기본 관리자 계정은 삭제할 수 없습니다.', 'error');
       return;
     }
 
-    if (confirm('정말로 이 사용자를 삭제하시겠습니까?')) {
-      users = users.filter(user => user.id !== userId);
-      updateTable();
-    }
+    // 확인은 DeleteConfirm(#436) 모달에서 받는다
+    deleteTarget = users.find(u => u.id === userId) || null;
+    showDeleteConfirm = true;
+  }
+
+  let deleteTarget = null;
+  let showDeleteConfirm = false;
+  function confirmDelete() {
+    const userId = deleteTarget?.id;
+    users = users.filter(user => user.id !== userId);
+    updateTable();
+    toast('사용자를 삭제했어요', 'ok');
   }
 
   // 폼 제출 처리
@@ -391,7 +401,8 @@
       updateTable();
       modalLoading = false;
       showUserModal = false;
-      
+      toast(modalMode === 'add' ? '사용자를 추가했어요' : '사용자 정보를 수정했어요', 'ok');
+
     }, 1000);
   }
 
@@ -447,99 +458,96 @@
 </svelte:head>
 
 {#if !hasAdminAccess}
-  <div class="flex items-center justify-center h-64">
-    <Alert color="red">
-      <span class="font-medium">접근 권한이 없습니다.</span> 관리자만 이 페이지에 접근할 수 있습니다.
-    </Alert>
+  <div class="nodata denied">
+    <span class="empty-ic"><ShieldBan size={22} /></span>
+    <strong>접근 권한이 없습니다</strong>
+    <span>관리자만 이 페이지에 접근할 수 있습니다.</span>
   </div>
 {:else}
-  <div class="page-container">
-    <!-- 브레드크럼 -->
-    <div class="breadcrumb-container">
-      <Breadcrumb class="breadcrumb-responsive">
-        <BreadcrumbItem href="/" home class="whitespace-nowrap">
-          <div class="flex items-center">
-            <!-- <HomeSolid class="w-4 h-4 mr-2 flex-shrink-0" /> -->
-            홈
-          </div>
-        </BreadcrumbItem>
-        <BreadcrumbItem class="whitespace-nowrap">
-          <div class="flex items-center">
-            <UserSolid class="w-4 h-4 mr-2 flex-shrink-0" />
-            회원관리
-          </div>
-        </BreadcrumbItem>
-      </Breadcrumb>
-    </div>
+  <div class="page">
+    <PageHeader icon={UserCog} title="회원관리" crumbs={['사용자관리']} desc="사용자 계정과 권한을 관리합니다">
+      <button class="btn btn-accent" on:click={openAddUserModal}><UserPlus size={14} />사용자 추가</button>
+    </PageHeader>
 
-    <!-- 검색 및 액션 영역 -->
-    <div class="section-container">
-      <Card class="card-responsive card-compact">
-        <div class="card-header">
-          <h2 class="card-title">사용자 관리</h2>
-          <div class="card-actions">
-            <Button color="blue" on:click={openAddUserModal}>
-              <UsersGroupSolid class="w-4 h-4 mr-2" />
-              사용자 추가
-            </Button>
-          </div>
+    <div class="page-body">
+      <div class="toolbar">
+        <div class="search">
+          <Search size={14} />
+          <input class="input" bind:value={searchTerm} placeholder="사용자명, 이름, 이메일로 검색" aria-label="사용자 검색" />
         </div>
-        <div class="card-content">
-          <div class="flex gap-4 mb-4">
-            <div class="flex-1 relative">
-              <Input
-                bind:value={searchTerm}
-                placeholder="사용자명, 이름, 이메일로 검색..."
-                class="pl-10"
-              />
-              <SearchSolid class="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-            </div>
-          </div>
-        </div>
-      </Card>
-    </div>
-
-    <!-- 사용자 테이블 -->
-    <div class="section-content">
-      <Card class="card-responsive h-full">
-        <div class="card-content h-full">
-          <div id="userTable" class="w-full h-full"></div>
-        </div>
-      </Card>
+      </div>
+      <div class="tbl-host">
+        <div id="userTable"></div>
+      </div>
     </div>
   </div>
 
   <!-- 사용자 추가/수정 모달 -->
-  <FormModal
-    bind:open={showUserModal}
-    title={modalMode === 'add' ? '사용자 추가' : '사용자 수정'}
-    formFields={userFormFields}
-    bind:formData={userFormData}
-    bind:validationErrors
-    loading={modalLoading}
-    submitText={modalMode === 'add' ? '추가' : '수정'}
-    on:submit={handleUserSubmit}
-    on:cancel={handleUserCancel}
-  >
-    <div slot="additional-fields" class="space-y-4">
+  <Dialog title={modalMode === 'add' ? '사용자 추가' : '사용자 수정'} open={showUserModal} width="480px" on:close={handleUserCancel}>
+    <form id="userForm" class="stack" novalidate on:submit|preventDefault={() => handleUserSubmit({ detail: { ...userFormData } })}>
       {#if modalMode === 'edit'}
-        <div class="bg-yellow-50 dark:bg-yellow-900/20 p-3 rounded-lg">
-          <p class="text-sm text-yellow-800 dark:text-yellow-200">
-            💡 <strong>참고:</strong> 비밀번호를 변경하지 않으려면 비밀번호 필드를 비워두세요.
-          </p>
-        </div>
+        <p class="note"><Info size={14} />비밀번호를 변경하지 않으려면 비밀번호 필드를 비워두세요.</p>
       {/if}
-    </div>
-  </FormModal>
+      {#each userFormFields as field (field.name)}
+        {#if field.type === 'checkbox'}
+          <label class="sw-row">
+            <input type="checkbox" class="switch" bind:checked={userFormData[field.name]} disabled={modalLoading} />
+            {field.label}
+          </label>
+        {:else if field.name === 'password'}
+          <PasswordMeter id={field.name} label="{field.label}{field.required && modalMode === 'add' ? ' *' : ''}"
+            bind:value={userFormData[field.name]} placeholder={field.placeholder} />
+        {:else}
+          <div class="field">
+            <label for={field.name}>{field.label}{#if field.required && !(modalMode === 'edit' && field.inputType === 'password')}<em> *</em>{/if}</label>
+            {#if field.type === 'select'}
+              <Select id={field.name} invalid={!!validationErrors[field.name]} bind:value={userFormData[field.name]} disabled={modalLoading}
+                placeholder={field.placeholder || '선택하세요'} options={field.options.map((o) => ({ value: o.value, label: o.name }))} />
+            {:else if field.inputType === 'password'}
+              <input id={field.name} class="input" class:bad={validationErrors[field.name]} type="password" autocomplete="new-password"
+                bind:value={userFormData[field.name]} placeholder={field.placeholder} disabled={modalLoading} />
+            {:else if field.type === 'email'}
+              <input id={field.name} class="input" class:bad={validationErrors[field.name]} type="email"
+                bind:value={userFormData[field.name]} placeholder={field.placeholder} disabled={modalLoading} />
+            {:else}
+              <input id={field.name} class="input" class:bad={validationErrors[field.name]} type="text"
+                bind:value={userFormData[field.name]} placeholder={field.placeholder} disabled={modalLoading} />
+            {/if}
+          </div>
+        {/if}
+        {#if validationErrors[field.name]}<p class="err">{validationErrors[field.name]}</p>{/if}
+      {/each}
+    </form>
+    <svelte:fragment slot="footer">
+      <button class="btn btn-outline" on:click={handleUserCancel} disabled={modalLoading}>취소</button>
+      <button class="btn btn-dark" type="submit" form="userForm" disabled={modalLoading}>
+        {modalLoading ? '저장 중…' : modalMode === 'add' ? '추가' : '수정'}
+      </button>
+    </svelte:fragment>
+  </Dialog>
+
+  <!-- 삭제 확인 (#436) -->
+  <DeleteConfirm
+    bind:open={showDeleteConfirm}
+    title="사용자를 삭제할까요?"
+    desc={deleteTarget ? `‘${deleteTarget.username}’ 계정이 지워지고, 되돌릴 수 없어요.` : ''}
+    onConfirm={confirmDelete}
+  />
 {/if}
 
 <style>
-  /* 테이블 버튼 스타일 */
-  :global(.edit-btn) {
-    transition: all 0.2s;
-  }
-  
-  :global(.delete-btn) {
-    transition: all 0.2s;
-  }
+  .page { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+  .denied { height: 100%; flex-direction: column; gap: 8px; }
+  .denied strong { margin-top: 4px; font-size: 14px; font-weight: 600; color: var(--text); }
+  .search { position: relative; width: 320px; max-width: 100%; color: var(--text-3); }
+  .search :global(svg) { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+  .search .input { padding-left: 32px; }
+  .tbl-host { flex: 1; min-height: 0; }
+  .tbl-host > div { height: 100%; }
+  .stack { display: flex; flex-direction: column; gap: 12px; }
+  .note { display: flex; align-items: center; gap: 6px; margin: 0; padding: 8px 10px; border-radius: var(--radius); background: var(--bg-sub); box-shadow: inset 0 0 0 1px var(--border); font-size: 12px; color: var(--text-2); }
+  .sw-row { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+  .err { margin: -8px 0 0; font-size: 12px; color: var(--red); }
+  .input.bad { border-color: var(--red); }
+  em { font-style: normal; color: var(--red); }
 </style>
