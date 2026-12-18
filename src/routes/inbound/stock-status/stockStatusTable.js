@@ -2,6 +2,7 @@ import { CommonTable } from '../../../lib/components/commonTabulator/commonTable
 import { icon, closeBtn, loadingHTML, ensureUiStyles } from '../../../lib/components/commonTabulator/ui.js';
 import { createCodeFormatter, fetchCodeData } from '../../../lib/components/commonTabulator/codeEditor.js';
 import { TabulatorModal } from '../../../lib/components/commonTabulator/TabulatorModal.js';
+import { fetchWithAuth } from '../../../lib/utils/api.js';
 
 // 재고현황 테이블 클래스
 export class StockStatusTable extends CommonTable {
@@ -185,7 +186,7 @@ export class StockStatusTable extends CommonTable {
 
     try {
       // 품목 목록 가져오기
-      const response = await fetch('/api/stock-base', {
+      const response = await fetchWithAuth('/api/stock-base', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({})
@@ -370,7 +371,7 @@ export class StockStatusTable extends CommonTable {
 
       // 입출고 이력 가져오기
       console.log('입출고 이력 API 호출:', `/api/real-stock/history/${stockCode}`);
-      const response = await fetch(`/api/real-stock/history/${stockCode}`, {
+      const response = await fetchWithAuth(`/api/real-stock/history/${stockCode}`, {
         method: 'GET',
         headers: { 'Content-Type': 'application/json' }
       });
@@ -794,7 +795,7 @@ export class StockStatusTable extends CommonTable {
     let inboundLots = [];
     try {
       console.log('입고 LOT 목록 조회 중...');
-      const response = await fetch(`/api/inbound/stock/${stockCode}`);
+      const response = await fetchWithAuth(`/api/inbound/stock/${stockCode}`);
       console.log('LOT API 응답 상태:', response.status);
       if (response.ok) {
         inboundLots = await response.json();
@@ -898,7 +899,7 @@ export class StockStatusTable extends CommonTable {
         console.log('저장할 출고 데이터:', saveData);
 
         try {
-          const response = await fetch('/api/outbound', {
+          const response = await fetchWithAuth('/api/outbound', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ data: saveData })
